@@ -44,8 +44,8 @@ const chapterImages: Record<number, string> = {
   4: duasImage,
 };
 
-// Ketma-ket dars rejimi tayyor, ammo loyiha yakunlanguncha faollashtirilmaydi.
-const SEQUENTIAL_LESSON_ACCESS_ENABLED = false;
+// Lokal ishlab chiqishda darslar ochiq; productionda ketma-ket qulf ishlaydi.
+const SEQUENTIAL_LESSON_ACCESS_ENABLED = !import.meta.env.DEV;
 export function HomePage() {
   const state = useLearning();
   const fallbackLesson = lessons[0]!;
@@ -572,11 +572,19 @@ function ArabicExample({
       lang="ar"
       aria-pressed={selected}
       onClick={onSelect}
-      onDoubleClick={() => {
-        setError("");
-        setEditing(true);
-      }}
-      title={audioUrl ? "Tinglash uchun bosing, tahrirlash uchun ikki marta bosing" : "Tahrirlash uchun ikki marta bosing"}
+      onDoubleClick={
+        import.meta.env.DEV
+          ? () => {
+              setError("");
+              setEditing(true);
+            }
+          : undefined
+      }
+      title={import.meta.env.DEV
+        ? audioUrl
+          ? "Tinglash uchun bosing, tahrirlash uchun ikki marta bosing"
+          : "Tahrirlash uchun ikki marta bosing"
+        : undefined}
     >
       <span ref={textRef} style={{ fontSize }}>
         {text}

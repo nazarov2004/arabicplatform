@@ -7,6 +7,13 @@ const lessonContentFiles = [
   path.resolve("src/lib/learning-content.ts"),
   path.resolve("src/lib/learning-content-section-2.ts"),
 ];
+const MAX_LESSON_EDIT_BODY_BYTES = 4 * 1024;
+const LOCAL_DEV_HOSTS = new Set(["localhost:3000", "127.0.0.1:3000"]);
+
+function rejectRequest(res: import("node:http").ServerResponse, status: number, message: string) {
+  res.writeHead(status, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+  res.end(message);
+}
 
 function property(node: ts.ObjectLiteralExpression, name: string) {
   return node.properties.find(
@@ -62,11 +69,42 @@ function temporaryLessonEditor() {
           return;
         }
 
+        const host = req.headers.host?.toLowerCase();
+        const origin = req.headers.origin;
+        const contentType = req.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
+        if (!host || !LOCAL_DEV_HOSTS.has(host) || origin !== `http://${host}`) {
+          rejectRequest(res, 403, "Forbidden");
+          req.resume();
+          return;
+        }
+        if (contentType !== "application/json") {
+          rejectRequest(res, 415, "Expected application/json");
+          req.resume();
+          return;
+        }
+        const contentLength = Number(req.headers["content-length"]);
+        if (Number.isFinite(contentLength) && contentLength > MAX_LESSON_EDIT_BODY_BYTES) {
+          rejectRequest(res, 413, "Request body too large");
+          req.resume();
+          return;
+        }
+
         let body = "";
+        let bodyBytes = 0;
+        let rejected = false;
         req.on("data", (chunk: Buffer) => {
+          if (rejected) return;
+          bodyBytes += chunk.byteLength;
+          if (bodyBytes > MAX_LESSON_EDIT_BODY_BYTES) {
+            rejected = true;
+            rejectRequest(res, 413, "Request body too large");
+            req.resume();
+            return;
+          }
           body += chunk;
         });
         req.on("end", () => {
+          if (rejected) return;
           void (async () => {
             try {
               const payload: unknown = JSON.parse(body);
@@ -111,9 +149,10 @@ export default defineConfig({
   vite: {
     plugins: [temporaryLessonEditor()],
     server: {
-      host: "0.0.0.0",
+      host: "127.0.0.1",
       port: 3000,
-      allowedHosts: true,
+      strictPort: true,
+      allowedHosts: ["localhost", "127.0.0.1"],
       hmr: process.env["DISABLE_HMR"] !== "true",
       ...(process.env["DISABLE_HMR"] === "true" ? { watch: null } : {}),
     },

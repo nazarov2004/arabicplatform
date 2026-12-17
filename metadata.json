@@ -1,0 +1,6 @@
+{
+  "name": "Muallimi Soniy",
+  "description": "Arab yozuvini qadamma-qadam o‘rganing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

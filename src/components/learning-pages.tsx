@@ -806,11 +806,17 @@ export function LessonPage({ id }: { id: string }) {
               <span />
             )}
             {next && (
-              <Button asChild variant="outline">
-                <Link to="/lessons/$lessonId" params={{ lessonId: next.id }}>
+              state.completed.includes(id) ? (
+                <Button asChild variant="outline">
+                  <Link to="/lessons/$lessonId" params={{ lessonId: next.id }}>
+                    Keyingi dars <ArrowRight />
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="outline" disabled>
                   Keyingi dars <ArrowRight />
-                </Link>
-              </Button>
+                </Button>
+              )
             )}
           </div>
         </section>

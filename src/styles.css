@@ -1658,16 +1658,16 @@ small {
   gap: 12px;
   min-width: 0;
   padding: 20px;
-  border: 1px solid #394252;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #191e27;
-  color: #f4f6fb;
+  background: var(--card);
+  color: var(--foreground);
   text-align: start;
   cursor: pointer;
   transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-.alphabet-test-mode:hover { border-color: #7899ff; box-shadow: 0 8px 24px #0004; transform: translateY(-2px); }
-.alphabet-test-mode.selected { border-color: #7899ff; box-shadow: 0 0 0 2px #7899ff40; }
+.alphabet-test-mode:hover { border-color: var(--primary); box-shadow: var(--shadow); transform: translateY(-2px); }
+.alphabet-test-mode.selected { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 25%, transparent); }
 .alphabet-test-confirm { display: flex; justify-content: flex-end; margin-top: 20px; }
 .alphabet-test-mode > strong { font-size: 15px; }
 .alphabet-test-mode > span:last-child { color: var(--muted-foreground); font-size: 13px; }
@@ -1679,11 +1679,11 @@ small {
   min-width: 0;
   min-height: 0;
   padding: 12px;
-  border: 1px solid #394252;
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: #1b202a;
-  color: #f4f6fb;
-  box-shadow: 0 8px 22px #0003;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow);
   text-align: center;
   transition: border-color .16s ease, background-color .16s ease;
 }
@@ -1693,17 +1693,17 @@ small {
   max-width: 100%;
   justify-self: center;
   align-self: center;
-  color: #f7f8fc;
+  color: var(--foreground);
   font-family: var(--font-arabic, "Noto Naskh Arabic", serif);
   font-weight: 500;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .test-audio-card { cursor: pointer; }
-.test-audio-icon { color: #91aaff; stroke-width: 1.8; }
-.test-content-card.is-chosen { border-color: #7899ff; }
-.test-content-card.is-correct { border-color: #45b888; }
-.test-content-card.is-incorrect { border-color: #e16c72; }
+.test-audio-icon { color: var(--primary); stroke-width: 1.8; }
+.test-content-card.is-chosen { border-color: var(--primary); }
+.test-content-card.is-correct { border-color: var(--success); }
+.test-content-card.is-incorrect { border-color: var(--destructive); }
 .test-question-slot {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

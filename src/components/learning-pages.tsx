@@ -474,7 +474,7 @@ function ArabicExample({
   audioUrl: string | undefined;
   zoom: number;
   onSelect: () => void;
-  onSave: (value: string) => Promise<void>;
+  onSave: ((value: string) => Promise<void>) | undefined;
 }) {
   const cardRef = useRef<HTMLButtonElement>(null);
   const editorCardRef = useRef<HTMLDivElement>(null);
@@ -524,6 +524,7 @@ function ArabicExample({
   }, [editing, text, zoom]);
 
   const save = async () => {
+    if (!onSave) return;
     if (!value.trim()) {
       setError("Misol bo‘sh bo‘lishi mumkin emas.");
       return;
@@ -573,7 +574,7 @@ function ArabicExample({
       aria-pressed={selected}
       onClick={onSelect}
       onDoubleClick={
-        import.meta.env.DEV
+        import.meta.env.DEV && onSave
           ? () => {
               setError("");
               setEditing(true);
@@ -744,7 +745,7 @@ export function LessonPage({ id }: { id: string }) {
                         setSent(false);
                         playExampleAudio(lesson.exampleAudioUrls?.[i], i);
                       }}
-                      onSave={async (value) => {
+                      onSave={import.meta.env.DEV ? async (value) => {
                         const response = await fetch("/__dev/lesson-example", {
                           method: "POST",
                           headers: { "content-type": "application/json" },
@@ -755,7 +756,7 @@ export function LessonPage({ id }: { id: string }) {
                         setEditedExamples((current) => ({ ...current, [i]: value }));
                         setSelected(value);
                         setSent(false);
-                      }}
+                      } : undefined}
                     />
                     {lesson.exampleDividers?.includes(i + 1) ? (
                       <hr className="arabic-grid-divider" />

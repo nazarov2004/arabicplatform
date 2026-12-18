@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite dev --host 127.0.0.1 --port 3000",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "nitro preview",
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

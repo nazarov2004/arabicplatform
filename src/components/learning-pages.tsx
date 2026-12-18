@@ -924,7 +924,7 @@ export function LessonPage({ id }: { id: string }) {
                 "Izoh:",
                 explanation.trim(),
               ].join("\n");
-              window.location.href = `mailto:sirlitelegram@gamil.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+              window.location.href = `mailto:sirlitelegram@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
               setSent(true);
               setModal(false);
             }}
@@ -1115,8 +1115,10 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
                 <span className="letter-tile gold" lang="ar" dir="rtl">{lesson.examples[0] ?? "ا"}</span>
                 <h3>{lesson.title}</h3>
                 <p>{lesson.examples.filter((_, i) => lesson.exampleAudioUrls?.[i]).length} ta audio va matn</p>
-                <Button asChild variant="outline" className="w-full">
-                  <Link to="/tests" search={{ lessonId: lesson.id }}>Testni tanlash <ArrowRight /></Link>
+                <Button asChild variant="outline" className="test-select-button">
+                  <Link to="/tests" search={{ lessonId: lesson.id }} aria-label="Tanlangan dars testini ochish">
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
                 </Button>
               </article>
             ))}

@@ -19,13 +19,17 @@ export const Route = createFileRoute("/api/audio/grant")({
         }
 
         const clipId = payload && typeof payload === "object" ? (payload as { id?: unknown }).id : undefined;
-        if (typeof clipId !== "string" || !isAudioClipId(clipId) || !resolveAudioClipFile(clipId)) {
-          return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
-        }
+        try {
+          if (typeof clipId !== "string" || !isAudioClipId(clipId) || !resolveAudioClipFile(clipId)) {
+            return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
+          }
 
-        return Response.json(await createAudioGrant(clipId), {
-          headers: { "cache-control": "no-store" },
-        });
+          return Response.json(await createAudioGrant(clipId), {
+            headers: { "cache-control": "no-store" },
+          });
+        } catch {
+          return new Response("Audio unavailable", { status: 503, headers: { "cache-control": "no-store" } });
+        }
       },
     },
   },

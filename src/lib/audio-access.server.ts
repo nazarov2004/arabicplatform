@@ -1,5 +1,7 @@
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import { Readable } from "node:stream";
+import { fileURLToPath } from "node:url";
 
 import { isAudioClipId } from "./audio-clip-id";
 import { resolveAudioClipFile } from "./audio-clip-id.server";
@@ -10,9 +12,30 @@ const STREAM_LIMIT = 120;
 const WINDOW_MS = 60_000;
 const hits = new Map<string, number[]>();
 
+function readPackagedSigningSecret(): string | null {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve("media-signing-secret"),
+    path.resolve(".vercel/output/functions/__server.func/media-signing-secret"),
+    path.join(here, "media-signing-secret"),
+    path.join(here, "..", "media-signing-secret"),
+  ];
+  for (const candidate of candidates) {
+    try {
+      const value = readFileSync(candidate, "utf8").trim();
+      if (value) return value;
+    } catch {
+      // Try the next packaged secret location.
+    }
+  }
+  return null;
+}
+
 function signingSecret(): string {
   const configured = process.env["MEDIA_SIGNING_SECRET"]?.trim();
   if (configured) return configured;
+  const packaged = readPackagedSigningSecret();
+  if (packaged) return packaged;
   if (process.env["VERCEL"]) {
     throw new Error("MEDIA_SIGNING_SECRET is required in production.");
   }

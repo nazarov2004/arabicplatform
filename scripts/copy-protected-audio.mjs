@@ -1,4 +1,5 @@
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const source = path.resolve("media/audio");
@@ -19,5 +20,8 @@ for (const destination of [functionAudio, outputAudio]) {
   rmSync(destination, { recursive: true, force: true });
   cpSync(source, destination, { recursive: true });
 }
+
+const signingSecret = process.env["MEDIA_SIGNING_SECRET"]?.trim() || randomBytes(32).toString("hex");
+writeFileSync(path.resolve(".vercel/output/functions/__server.func/media-signing-secret"), `${signingSecret}\n`);
 
 console.log("Protected audio copied into the server bundle.");

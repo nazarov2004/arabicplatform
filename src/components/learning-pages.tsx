@@ -1115,8 +1115,7 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   const [answersForRun, setAnswersForRun] = useState<number[]>([]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
-  const [answered, setAnswered] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [finished, setFinished] = useState(false);
   const quizRef = useRef<HTMLElement>(null);
   const advanceTimerRef = useRef<number | null>(null);
@@ -1138,8 +1137,7 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     setAnswersForRun([]);
     setQuestionIndex(0);
     setChoice(null);
-    setChecked(false);
-    setAnswered(false);
+    setRevealed(false);
     setFinished(false);
     void navigate({ to: "/tests", search: { lessonId: undefined } });
   }
@@ -1190,48 +1188,60 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     setAnswersForRun(Array(generated.length).fill(0));
     setQuestionIndex(0);
     setChoice(null);
-    setChecked(false);
-    setAnswered(false);
+    setRevealed(false);
     setFinished(false);
     setMode(nextMode);
   }
 
   function selectAnswer(index: number) {
-    if (answered || !currentQuestion) return;
-    setChoice(index);
+    if (revealed || !currentQuestion) return;
     if (mode === "audio-to-text") {
-      setChecked(true);
+      setChoice(index);
+      setRevealed(true); // javob darhol ko'rsatiladi (yashil/qizil)
       clearAdvanceTimer();
       advanceTimerRef.current = window.setTimeout(() => {
         advanceTimerRef.current = null;
-        recordAnswer(index === currentQuestion.correctIndex ? 1 : 0);
+        setAnswersForRun((prev) => {
+          const updated = [...prev];
+          updated[questionIndex] = index === currentQuestion.correctIndex ? 1 : 0;
+          return updated;
+        });
+        if (questionIndex + 1 >= questionsForRun.length) {
+          state.finishTest();
+          setFinished(true);
+        } else {
+          setQuestionIndex((q) => q + 1);
+          setChoice(null);
+          setRevealed(false);
+        }
       }, 800);
-    }
-  }
-
-  function recordAnswer(points: number) {
-    setAnswersForRun((prev) => {
-      const updated = [...prev];
-      updated[questionIndex] = points;
-      return updated;
-    });
-    setAnswered(true);
-    if (questionIndex + 1 >= questionsForRun.length) {
-      state.finishTest();
-      setFinished(true);
+    } else {
+      // text-to-audio: eshitish va tanlash, tekshirish EMAS
+      setChoice(index);
+      const audioUrl = currentQuestion.options[index]?.audioUrl;
+      if (audioUrl) {
+        const audio = new Audio(audioUrl);
+        void audio.play().catch(() => {});
+      }
     }
   }
 
   function handleNext() {
     if (!currentQuestion) return;
-    if (!answered) {
-      if (choice === null) return;
-      recordAnswer(choice === currentQuestion.correctIndex ? 1 : 0);
+    if (mode === "audio-to-text") return; // audio-to-text avtomatik o'tadi
+    if (!revealed) {
+      // 1-bosim: natijani ko'rsatish
+      setRevealed(true);
+      setAnswersForRun((prev) => {
+        const updated = [...prev];
+        updated[questionIndex] = choice !== null && choice === currentQuestion.correctIndex ? 1 : 0;
+        return updated;
+      });
     } else {
+      // 2-bosim: keyingi savolga o'tish
       const next = questionIndex + 1;
       setChoice(null);
-      setChecked(false);
-      setAnswered(false);
+      setRevealed(false);
       if (next >= questionsForRun.length) {
         state.finishTest();
         setFinished(true);
@@ -1316,16 +1326,16 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
             <div className="quiz-options test-card-grid">
               {currentQuestion.options.map((option, index) => (
                 mode === "audio-to-text" ? (
-                  <TextCard key={`${option.audioUrl}-${index}`} text={option.text} label={`Matn ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={checked || answered} state={answered ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
+                  <TextCard key={`${option.audioUrl}-${index}`} text={option.text} label={`Matn ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={revealed} state={revealed ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
                 ) : (
-                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={answered} state={answered ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
+                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={revealed} state={revealed ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
                 )
               ))}
             </div>
           </div>
           {mode === "text-to-audio" && (
             <div className="alphabet-test-confirm">
-              <Button disabled={!choice} onClick={handleNext}>Keyingi <ArrowRight /></Button>
+              <Button onClick={handleNext}>Keyingi <ArrowRight /></Button>
             </div>
           )}
         </section>

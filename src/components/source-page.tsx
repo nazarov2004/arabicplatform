@@ -37,7 +37,7 @@ export function SourcePage() {
           style={{ background: book.coverColor, borderColor: book.coverAccent }}
         >
           <div className="source-cover-inner">
-            <img className="source-cover-logo" src="/logo.png" alt="Muallimi Soniy logotipi" />
+            <img className="source-cover-logo" src="/logo.webp" alt="Muallimi Soniy logotipi" width={120} height={80} decoding="async" />
             <span className="source-cover-title">{book.title}</span>
             <span className="source-cover-sub">{book.subtitle}</span>
           </div>

@@ -4,8 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLearning } from "@/components/learning-provider";
 function getProfileAvatarSrc(gender: "female" | "male") {
   return gender === "male"
-    ? "/images/lingora-profile-male.jpg"
-    : "/images/lingora-profile-female.jpg";
+    ? "/images/lingora-profile-male.webp"
+    : "/images/lingora-profile-female.webp";
 }
 
 export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -17,7 +17,7 @@ export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => vo
       <aside id="site-sidebar" className={`site-sidebar${open ? " is-open" : ""}`} aria-hidden={!open} inert={!open}>
         <Link to="/" className="brand" aria-label="Muallimi Soniy bosh sahifa" onClick={onClose} tabIndex={open ? 0 : -1}>
           <span className="brand-mark">
-            <img src="/images/lingora-bird-mascot.jpg" alt="" />
+            <img src="/images/lingora-bird-mascot.webp" alt="" width={42} height={42} decoding="async" />
           </span>
           <span className="brand-copy"><strong>Muallimi Soniy</strong><small>Arab yozuvini o‘rganish</small></span>
         </Link>
@@ -47,7 +47,7 @@ export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => vo
           ))}
         </nav>
         <Link to="/settings" hash="profile" className={`sidebar-profile-link${path.startsWith("/settings") ? " active" : ""}`} onClick={onClose} tabIndex={open ? 0 : -1}>
-          <span className="profile-avatar" aria-hidden="true"><img src={getProfileAvatarSrc(state.profileGender)} alt="" /></span>
+          <span className="profile-avatar" aria-hidden="true">{state.profileReady ? <img src={getProfileAvatarSrc(state.profileGender)} alt="" width={36} height={36} decoding="async" /> : null}</span>
           <span className="sidebar-profile-copy"><strong>{state.profileName || "Profil"}</strong><small>Profilni tahrirlash</small></span>
           <Setting2 className="sidebar-profile-settings" size={17} aria-hidden="true" />
         </Link>
@@ -84,7 +84,7 @@ export function ProfileSetupGate() {
   return (
     <div className="profile-gate-backdrop">
       <form className="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title" onSubmit={submit}>
-        <img className="profile-gate-avatar" src={getProfileAvatarSrc(gender ?? state.profileGender)} alt="Tanlangan profil rasmi" />
+        <img className="profile-gate-avatar" src={getProfileAvatarSrc(gender ?? state.profileGender)} alt="Tanlangan profil rasmi" width={72} height={72} decoding="async" />
         <div className="profile-gate-kicker">MUALLIMI SONIY</div>
         <h2 id="profile-gate-title">Profilingizni sozlang</h2>
         <p>Davom etish uchun ismingizni kiriting va avatar tanlang.</p>
@@ -96,7 +96,7 @@ export function ProfileSetupGate() {
           {(["female", "male"] as const).map((option) => (
             <label className={gender === option ? "selected" : ""} key={option}>
               <input type="radio" name="profile-gender" value={option} checked={gender === option} onChange={() => setGender(option)} />
-              <span className="profile-avatar"><img src={getProfileAvatarSrc(option)} alt="" /></span>
+              <span className="profile-avatar"><img src={getProfileAvatarSrc(option)} alt="" width={38} height={38} decoding="async" /></span>
               <span>{option === "female" ? "Ayol" : "Erkak"}</span>
             </label>
           ))}

@@ -39,9 +39,9 @@ import { resolvePlayableAudioUrl } from "@/lib/protected-audio";
 import { chapters, lessons, questions, scoreAnswers, clampZoom } from "@/lib/learning-content";
 import type { Dua } from "@/lib/learning-content";
 import { clampUiScale, uiScaleToPercent, MAX_UI_SCALE, MIN_UI_SCALE } from "@/lib/learning-storage";
-import arabicLearningImage from "@/assets/images/chapter-arabic-learning.png";
-import harakatImage from "@/assets/images/chapter-harakatlar.png";
-import duasImage from "@/assets/images/chapter-duas.png";
+import arabicLearningImage from "@/assets/images/chapter-arabic-learning.webp";
+import harakatImage from "@/assets/images/chapter-harakatlar.webp";
+import duasImage from "@/assets/images/chapter-duas.webp";
 
 const chapterImages: Record<number, string> = {
   1: arabicLearningImage,
@@ -53,34 +53,34 @@ const skillTones = ["listening", "speaking", "vocab", "grammar"] as const;
 const skillIcons = [Book1, VolumeHigh, Heart, MagicStar] as const;
 
 const CHAPTER1_LETTER_CARDS: Record<string, { letter: string; icon: string; color: string; tint: string }> = {
-  alif: { letter: "ا", icon: "/images/alphabet/alif.png", color: "#c28446", tint: "rgba(194, 132, 70, 0.12)" },
-  ro: { letter: "ر", icon: "/images/alphabet/ro.png", color: "#2b7de9", tint: "rgba(43, 125, 233, 0.12)" },
-  za: { letter: "ز", icon: "/images/alphabet/za.png", color: "#c27828", tint: "rgba(194, 120, 40, 0.12)" },
-  mim: { letter: "م", icon: "/images/alphabet/mim.png", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
-  ta: { letter: "ت", icon: "/images/alphabet/ta.png", color: "#e53935", tint: "rgba(229, 57, 53, 0.11)" },
-  nun: { letter: "ن", icon: "/images/alphabet/nun.png", color: "#f59e0b", tint: "rgba(245, 158, 11, 0.12)" },
-  ya: { letter: "ي", icon: "/images/alphabet/ya.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
-  ba: { letter: "ب", icon: "/images/alphabet/ba.png", color: "#12a5c8", tint: "rgba(18, 165, 200, 0.12)" },
-  kaf: { letter: "ك", icon: "/images/alphabet/kaf.png", color: "#7cb342", tint: "rgba(124, 179, 66, 0.12)" },
-  lam: { letter: "ل", icon: "/images/alphabet/lam.png", color: "#7cb342", tint: "rgba(124, 179, 66, 0.12)" },
-  vav: { letter: "و", icon: "/images/alphabet/vav.png", color: "#ab47bc", tint: "rgba(171, 71, 188, 0.12)" },
-  "ha-first": { letter: "ه", icon: "/images/alphabet/ha_yumshoq.png", color: "#5c6bc0", tint: "rgba(92, 107, 192, 0.12)" },
-  fa: { letter: "ف", icon: "/images/alphabet/fa.png", color: "#8e24aa", tint: "rgba(142, 36, 170, 0.12)" },
-  qof: { letter: "ق", icon: "/images/alphabet/qof.png", color: "#c88a4b", tint: "rgba(200, 138, 75, 0.12)" },
-  shin: { letter: "ش", icon: "/images/alphabet/shin.png", color: "#43a047", tint: "rgba(67, 160, 71, 0.12)" },
-  sin: { letter: "س", icon: "/images/alphabet/sin.png", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
-  sa: { letter: "ث", icon: "/images/alphabet/sa.png", color: "#8e5bf5", tint: "rgba(142, 91, 245, 0.12)" },
-  sod: { letter: "ص", icon: "/images/alphabet/sod.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
-  to: { letter: "ط", icon: "/images/alphabet/to.png", color: "#2196f3", tint: "rgba(33, 150, 243, 0.12)" },
-  jim: { letter: "ج", icon: "/images/alphabet/jim.png", color: "#f57c00", tint: "rgba(245, 124, 0, 0.12)" },
-  xo: { letter: "خ", icon: "/images/alphabet/xo.png", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
-  ha: { letter: "ح", icon: "/images/alphabet/ha_qattiq.png", color: "#2196f3", tint: "rgba(33, 150, 243, 0.12)" },
-  ghayn: { letter: "غ", icon: "/images/alphabet/goyn.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
-  ayn: { letter: "ع", icon: "/images/alphabet/ayn.png", color: "#f06292", tint: "rgba(240, 98, 146, 0.12)" },
-  dal: { letter: "د", icon: "/images/alphabet/dal.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
-  Dod: { letter: "ض", icon: "/images/alphabet/dod.png", color: "#00acc1", tint: "rgba(0, 172, 193, 0.12)" },
-  zal: { letter: "ذ", icon: "/images/alphabet/zal.png", color: "#5e9e23", tint: "rgba(94, 158, 35, 0.12)" },
-  zo: { letter: "ظ", icon: "/images/alphabet/zo.png", color: "#ab47bc", tint: "rgba(171, 71, 188, 0.12)" },
+  alif: { letter: "ا", icon: "/images/alphabet/alif.webp", color: "#c28446", tint: "rgba(194, 132, 70, 0.12)" },
+  ro: { letter: "ر", icon: "/images/alphabet/ro.webp", color: "#2b7de9", tint: "rgba(43, 125, 233, 0.12)" },
+  za: { letter: "ز", icon: "/images/alphabet/za.webp", color: "#c27828", tint: "rgba(194, 120, 40, 0.12)" },
+  mim: { letter: "م", icon: "/images/alphabet/mim.webp", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
+  ta: { letter: "ت", icon: "/images/alphabet/ta.webp", color: "#e53935", tint: "rgba(229, 57, 53, 0.11)" },
+  nun: { letter: "ن", icon: "/images/alphabet/nun.webp", color: "#f59e0b", tint: "rgba(245, 158, 11, 0.12)" },
+  ya: { letter: "ي", icon: "/images/alphabet/ya.webp", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  ba: { letter: "ب", icon: "/images/alphabet/ba.webp", color: "#12a5c8", tint: "rgba(18, 165, 200, 0.12)" },
+  kaf: { letter: "ك", icon: "/images/alphabet/kaf.webp", color: "#7cb342", tint: "rgba(124, 179, 66, 0.12)" },
+  lam: { letter: "ل", icon: "/images/alphabet/lam.webp", color: "#7cb342", tint: "rgba(124, 179, 66, 0.12)" },
+  vav: { letter: "و", icon: "/images/alphabet/vav.webp", color: "#ab47bc", tint: "rgba(171, 71, 188, 0.12)" },
+  "ha-first": { letter: "ه", icon: "/images/alphabet/ha_yumshoq.webp", color: "#5c6bc0", tint: "rgba(92, 107, 192, 0.12)" },
+  fa: { letter: "ف", icon: "/images/alphabet/fa.webp", color: "#8e24aa", tint: "rgba(142, 36, 170, 0.12)" },
+  qof: { letter: "ق", icon: "/images/alphabet/qof.webp", color: "#c88a4b", tint: "rgba(200, 138, 75, 0.12)" },
+  shin: { letter: "ش", icon: "/images/alphabet/shin.webp", color: "#43a047", tint: "rgba(67, 160, 71, 0.12)" },
+  sin: { letter: "س", icon: "/images/alphabet/sin.webp", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
+  sa: { letter: "ث", icon: "/images/alphabet/sa.webp", color: "#8e5bf5", tint: "rgba(142, 91, 245, 0.12)" },
+  sod: { letter: "ص", icon: "/images/alphabet/sod.webp", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  to: { letter: "ط", icon: "/images/alphabet/to.webp", color: "#2196f3", tint: "rgba(33, 150, 243, 0.12)" },
+  jim: { letter: "ج", icon: "/images/alphabet/jim.webp", color: "#f57c00", tint: "rgba(245, 124, 0, 0.12)" },
+  xo: { letter: "خ", icon: "/images/alphabet/xo.webp", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
+  ha: { letter: "ح", icon: "/images/alphabet/ha_qattiq.webp", color: "#2196f3", tint: "rgba(33, 150, 243, 0.12)" },
+  ghayn: { letter: "غ", icon: "/images/alphabet/goyn.webp", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  ayn: { letter: "ع", icon: "/images/alphabet/ayn.webp", color: "#f06292", tint: "rgba(240, 98, 146, 0.12)" },
+  dal: { letter: "د", icon: "/images/alphabet/dal.webp", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  Dod: { letter: "ض", icon: "/images/alphabet/dod.webp", color: "#00acc1", tint: "rgba(0, 172, 193, 0.12)" },
+  zal: { letter: "ذ", icon: "/images/alphabet/zal.webp", color: "#5e9e23", tint: "rgba(94, 158, 35, 0.12)" },
+  zo: { letter: "ظ", icon: "/images/alphabet/zo.webp", color: "#ab47bc", tint: "rgba(171, 71, 188, 0.12)" },
 };
 
 type AlphabetVisual = {
@@ -141,7 +141,7 @@ export function HomePage() {
       <div className="dashboard-grid">
         <div className="dashboard-main-col">
           <section className="hero-banner" aria-label="Xush kelibsiz banneri">
-            <img className="hero-bg-img" src="/images/lingora-hero-bird.jpg" alt="Muallimi Soniy qushchasi" />
+            <img className="hero-bg-img" src="/images/lingora-hero-bird.webp" alt="Muallimi Soniy qushchasi" width={960} height={540} fetchPriority="high" decoding="async" />
             <div className="hero-scrim" aria-hidden="true" />
             <div className="hero-content">
               <div className="eyebrow">MUALLIMI SONIY BILAN O‘RGANING</div>
@@ -170,7 +170,7 @@ export function HomePage() {
           <section className="home-section continue-section">
             <SectionHeading title="O‘rganishni davom ettiring" link="Barchasi" />
             <Link to="/lessons/$lessonId" params={{ lessonId: current.id }} className="continue-card">
-              <img className="continue-thumb" src={chapterImages[currentChapter.id]} alt="" />
+              <img className="continue-thumb" src={chapterImages[currentChapter.id]} alt="" width={78} height={78} decoding="async" />
               <div className="continue-info">
                 <div className="eyebrow">{currentChapter.title}</div>
                 <h3>{current.title}</h3>
@@ -403,7 +403,7 @@ export function LessonsPage() {
                                 {card.letter}
                               </span>
                               <span className="alphabet-icon-wrap" aria-hidden="true">
-                                <img className="alphabet-icon" src={card.icon} alt="" loading="lazy" decoding="async" />
+                                <img className="alphabet-icon" src={card.icon} alt="" width={45} height={45} loading="lazy" decoding="async" />
                               </span>
                             </div>
                             <div className="alphabet-catalog-bottom" dir="ltr">

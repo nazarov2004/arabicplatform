@@ -13,7 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LearningProvider } from "@/components/learning-provider";
-import { AppBar, SiteHeader, SiteFooter } from "@/components/site-shell";
+import { MobileBottomNav, SiteHeader, ProfileSetupGate } from "@/components/site-shell";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -136,7 +136,15 @@ function RootComponent() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    if (!sidebarOpen) return;
+    const desktop = window.matchMedia("(min-width: 821px)");
+    const syncSidebar = () => setSidebarOpen(desktop.matches);
+    syncSidebar();
+    desktop.addEventListener("change", syncSidebar);
+    return () => desktop.removeEventListener("change", syncSidebar);
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen || window.matchMedia("(min-width: 821px)").matches) return;
     const previousBodyOverflow = document.body.style.overflow;
     const previousRootOverflow = document.documentElement.style.overflow;
     const previousOverscrollBehavior = document.documentElement.style.overscrollBehavior;
@@ -160,12 +168,17 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <LearningProvider>
         <div className="app-shell">
-          <SiteHeader open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+          <SiteHeader
+            open={sidebarOpen}
+            onClose={() => {
+              if (!window.matchMedia("(min-width: 821px)").matches) setSidebarOpen(false);
+            }}
+          />
           <div className="app-main">
-            <AppBar sidebarOpen={sidebarOpen} onMenuClick={() => setSidebarOpen((open) => !open)} />
             <Outlet />
-            <SiteFooter />
           </div>
+          <MobileBottomNav />
+          <ProfileSetupGate />
         </div>
         <Toaster position="top-center" />
       </LearningProvider>

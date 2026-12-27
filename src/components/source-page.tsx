@@ -27,9 +27,7 @@ export function SourcePage() {
     <main className="page source-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">ASL MANBA</div>
           <h1>Asl manba</h1>
-          <p>Kitobning PDF nusxasini yuklab oling.</p>
         </div>
       </div>
 
@@ -52,7 +50,7 @@ export function SourcePage() {
           <div className="source-actions">
             <button type="button" className="source-btn source-btn-ghost" onClick={handleDownload}>
               <DocumentDownload size={18} />
-              Yuklab olish
+              Yuklash
             </button>
           </div>
         </div>

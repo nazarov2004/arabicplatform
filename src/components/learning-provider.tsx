@@ -19,6 +19,13 @@ import {
 export type { Correction };
 
 type LearningState = {
+  profileName: string;
+  setProfileName: (name: string) => void;
+  profileGender: "female" | "male";
+  setProfileGender: (gender: "female" | "male") => void;
+  profileConfirmed: boolean;
+  profileReady: boolean;
+  confirmProfile: (name: string, gender: "female" | "male") => void;
   completed: string[];
   complete: (id: string) => void;
   recent: string[];
@@ -40,6 +47,9 @@ type LearningState = {
 const LearningContext = createContext<LearningState | null>(null);
 
 export function LearningProvider({ children }: { children: ReactNode }) {
+  const [profileName, setProfileName] = useState(DEFAULT_LEARNING_STATE.profileName);
+  const [profileGender, setProfileGender] = useState<"female" | "male">(DEFAULT_LEARNING_STATE.profileGender);
+  const [profileConfirmed, setProfileConfirmed] = useState(DEFAULT_LEARNING_STATE.profileConfirmed);
   const [completed, setCompleted] = useState<string[]>(DEFAULT_LEARNING_STATE.completed);
   const [recent, setRecent] = useState<string[]>(DEFAULT_LEARNING_STATE.recent);
   const [zoom, setZoom] = useState<number>(DEFAULT_LEARNING_STATE.zoom);
@@ -55,6 +65,9 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = parseStoredLearningState(window.localStorage.getItem(LEARNING_STORAGE_KEY));
     if (stored) {
+      setProfileName(stored.profileName);
+      setProfileGender(stored.profileGender);
+      setProfileConfirmed(stored.profileConfirmed);
       setCompleted(stored.completed);
       setRecent(stored.recent);
       setZoom(stored.zoom);
@@ -70,6 +83,9 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const payload: PersistedLearningState = {
+      profileName,
+      profileGender,
+      profileConfirmed,
       completed,
       recent,
       zoom,
@@ -84,11 +100,24 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage quota or privacy mode errors
     }
-  }, [hydrated, completed, recent, zoom, uiScale, theme, spacious, reports, completedTests]);
+  }, [hydrated, profileName, profileGender, profileConfirmed, completed, recent, zoom, uiScale, theme, spacious, reports, completedTests]);
 
   return (
     <LearningContext.Provider
       value={{
+        profileName,
+        setProfileName: (name) => setProfileName(name.slice(0, 40)),
+        profileGender,
+        setProfileGender,
+        profileConfirmed,
+        profileReady: hydrated,
+        confirmProfile: (name, gender) => {
+          const normalizedName = name.trim().slice(0, 40);
+          if (!normalizedName) return;
+          setProfileName(normalizedName);
+          setProfileGender(gender);
+          setProfileConfirmed(true);
+        },
         completed,
         complete: (id) => setCompleted((v) => (v.includes(id) ? v : [...v, id])),
         recent,

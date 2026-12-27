@@ -1,15 +1,19 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import DayNightToggle from "@/components/day-night-toggle";
 import {
   ArrowRight,
   ArrowLeft,
   Book,
+  Book1,
   Check,
   TickCircle,
   ArrowRight2,
   Clock,
+  Edit2,
   Export,
   Flag,
+  Heart,
   Task,
   Lock,
   Unlock,
@@ -21,6 +25,7 @@ import {
   MagicStar,
   Cup,
   TrendUp,
+  VolumeHigh,
   CloseCircle,
   Youtube,
   InfoCircle,
@@ -33,7 +38,6 @@ import { playExclusive, releaseAudio } from "@/lib/audio-playback";
 import { chapters, lessons, questions, scoreAnswers, clampZoom } from "@/lib/learning-content";
 import type { Dua } from "@/lib/learning-content";
 import { clampUiScale, uiScaleToPercent, MAX_UI_SCALE, MIN_UI_SCALE } from "@/lib/learning-storage";
-import bookImage from "@/assets/images/learning_book_1795327629037.jpg";
 import arabicLearningImage from "@/assets/images/chapter-arabic-learning.png";
 import harakatImage from "@/assets/images/chapter-harakatlar.png";
 import duasImage from "@/assets/images/chapter-duas.png";
@@ -44,6 +48,77 @@ const chapterImages: Record<number, string> = {
   4: duasImage,
 };
 
+const skillTones = ["listening", "speaking", "vocab", "grammar"] as const;
+const skillIcons = [Book1, VolumeHigh, Heart, MagicStar] as const;
+
+const CHAPTER1_LETTER_CARDS: Record<string, { letter: string; icon: string; color: string; tint: string }> = {
+  alif: { letter: "ا", icon: "/images/alphabet/alif.png", color: "#c28446", tint: "rgba(194, 132, 70, 0.12)" },
+  ro: { letter: "ر", icon: "/images/alphabet/ro.png", color: "#2b7de9", tint: "rgba(43, 125, 233, 0.12)" },
+  za: { letter: "ز", icon: "/images/alphabet/za.png", color: "#c27828", tint: "rgba(194, 120, 40, 0.12)" },
+  mim: { letter: "م", icon: "/images/alphabet/mim.png", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
+  ta: { letter: "ت", icon: "/images/alphabet/ta.png", color: "#e53935", tint: "rgba(229, 57, 53, 0.11)" },
+  nun: { letter: "ن", icon: "/images/alphabet/nun.png", color: "#f59e0b", tint: "rgba(245, 158, 11, 0.12)" },
+  ya: { letter: "ي", icon: "/images/alphabet/ya.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  ba: { letter: "ب", icon: "/images/alphabet/ba.png", color: "#12a5c8", tint: "rgba(18, 165, 200, 0.12)" },
+  kaf: { letter: "ك", icon: "/images/alphabet/kaf.png", color: "#7cb342", tint: "rgba(124, 179, 66, 0.12)" },
+  lam: { letter: "ل", icon: "/images/alphabet/lam.png", color: "#7cb342", tint: "rgba(124, 179, 66, 0.12)" },
+  vav: { letter: "و", icon: "/images/alphabet/vav.png", color: "#ab47bc", tint: "rgba(171, 71, 188, 0.12)" },
+  "ha-first": { letter: "ه", icon: "/images/alphabet/ha_yumshoq.png", color: "#5c6bc0", tint: "rgba(92, 107, 192, 0.12)" },
+  fa: { letter: "ف", icon: "/images/alphabet/fa.png", color: "#8e24aa", tint: "rgba(142, 36, 170, 0.12)" },
+  qof: { letter: "ق", icon: "/images/alphabet/qof.png", color: "#c88a4b", tint: "rgba(200, 138, 75, 0.12)" },
+  shin: { letter: "ش", icon: "/images/alphabet/shin.png", color: "#43a047", tint: "rgba(67, 160, 71, 0.12)" },
+  sin: { letter: "س", icon: "/images/alphabet/sin.png", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
+  sa: { letter: "ث", icon: "/images/alphabet/sa.png", color: "#8e5bf5", tint: "rgba(142, 91, 245, 0.12)" },
+  sod: { letter: "ص", icon: "/images/alphabet/sod.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  to: { letter: "ط", icon: "/images/alphabet/to.png", color: "#2196f3", tint: "rgba(33, 150, 243, 0.12)" },
+  jim: { letter: "ج", icon: "/images/alphabet/jim.png", color: "#f57c00", tint: "rgba(245, 124, 0, 0.12)" },
+  xo: { letter: "خ", icon: "/images/alphabet/xo.png", color: "#ec407a", tint: "rgba(236, 64, 122, 0.12)" },
+  ha: { letter: "ح", icon: "/images/alphabet/ha_qattiq.png", color: "#2196f3", tint: "rgba(33, 150, 243, 0.12)" },
+  ghayn: { letter: "غ", icon: "/images/alphabet/goyn.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  ayn: { letter: "ع", icon: "/images/alphabet/ayn.png", color: "#f06292", tint: "rgba(240, 98, 146, 0.12)" },
+  dal: { letter: "د", icon: "/images/alphabet/dal.png", color: "#1e88e5", tint: "rgba(30, 136, 229, 0.12)" },
+  Dod: { letter: "ض", icon: "/images/alphabet/dod.png", color: "#00acc1", tint: "rgba(0, 172, 193, 0.12)" },
+  zal: { letter: "ذ", icon: "/images/alphabet/zal.png", color: "#5e9e23", tint: "rgba(94, 158, 35, 0.12)" },
+  zo: { letter: "ظ", icon: "/images/alphabet/zo.png", color: "#ab47bc", tint: "rgba(171, 71, 188, 0.12)" },
+};
+
+type AlphabetVisual = {
+  color: string;
+  tint: string;
+};
+
+const ALPHABET_VISUALS: Record<string, AlphabetVisual> = {
+  "ا": { color: "#c28446", tint: "rgba(194, 132, 70, 0.11)" },
+  "ب": { color: "#12a5c8", tint: "rgba(18, 165, 200, 0.11)" },
+  "ت": { color: "#e53935", tint: "rgba(229, 57, 53, 0.10)" },
+  "ث": { color: "#8e5bf5", tint: "rgba(142, 91, 245, 0.11)" },
+  "ج": { color: "#f57c00", tint: "rgba(245, 124, 0, 0.11)" },
+  "ح": { color: "#2196f3", tint: "rgba(33, 150, 243, 0.11)" },
+  "خ": { color: "#ec407a", tint: "rgba(236, 64, 122, 0.11)" },
+  "د": { color: "#1e88e5", tint: "rgba(30, 136, 229, 0.11)" },
+  "ذ": { color: "#5e9e23", tint: "rgba(94, 158, 35, 0.11)" },
+  "ر": { color: "#2b7de9", tint: "rgba(43, 125, 233, 0.11)" },
+  "ز": { color: "#c27828", tint: "rgba(194, 120, 40, 0.11)" },
+  "س": { color: "#ec407a", tint: "rgba(236, 64, 122, 0.11)" },
+  "ش": { color: "#43a047", tint: "rgba(67, 160, 71, 0.11)" },
+  "ص": { color: "#1e88e5", tint: "rgba(30, 136, 229, 0.11)" },
+  "ض": { color: "#00acc1", tint: "rgba(0, 172, 193, 0.11)" },
+  "ط": { color: "#2196f3", tint: "rgba(33, 150, 243, 0.11)" },
+  "ظ": { color: "#ab47bc", tint: "rgba(171, 71, 188, 0.11)" },
+  "ع": { color: "#f06292", tint: "rgba(240, 98, 146, 0.11)" },
+  "غ": { color: "#1e88e5", tint: "rgba(30, 136, 229, 0.11)" },
+  "ف": { color: "#8e24aa", tint: "rgba(142, 36, 170, 0.11)" },
+  "ق": { color: "#c88a4b", tint: "rgba(200, 138, 75, 0.11)" },
+  "ك": { color: "#7cb342", tint: "rgba(124, 179, 66, 0.11)" },
+  "ل": { color: "#7cb342", tint: "rgba(124, 179, 66, 0.11)" },
+  "م": { color: "#ec407a", tint: "rgba(236, 64, 122, 0.11)" },
+  "ن": { color: "#f59e0b", tint: "rgba(245, 158, 11, 0.12)" },
+  "و": { color: "#ab47bc", tint: "rgba(171, 71, 188, 0.11)" },
+  "ه": { color: "#5c6bc0", tint: "rgba(92, 107, 192, 0.11)" },
+  "ي": { color: "#1e88e5", tint: "rgba(30, 136, 229, 0.11)" },
+  "لا": { color: "#0b6dff", tint: "rgba(11, 109, 255, 0.10)" },
+};
+
 // Lokal ishlab chiqishda darslar ochiq; productionda ketma-ket qulf ishlaydi.
 const SEQUENTIAL_LESSON_ACCESS_ENABLED = !import.meta.env.DEV;
 export function HomePage() {
@@ -52,210 +127,139 @@ export function HomePage() {
   const fallbackChapter = chapters[0]!;
   const activeRecentId = state.recent.find((id) => !state.completed.includes(id));
   const current =
-    (activeRecentId ? lessons.find((l) => l.id === activeRecentId) : null) ??
-    lessons.find((l) => !state.completed.includes(l.id)) ??
+    (activeRecentId ? lessons.find((lesson) => lesson.id === activeRecentId) : null) ??
+    lessons.find((lesson) => !state.completed.includes(lesson.id)) ??
     fallbackLesson;
-  const currentChapter = chapters.find((c) => c.id === current.chapter) ?? fallbackChapter;
-  const currentExample = current.examples[0] ?? currentChapter.symbol;
+  const currentChapter = chapters.find((chapter) => chapter.id === current.chapter) ?? fallbackChapter;
+  const progress = Math.round((state.completed.length / lessons.length) * 100);
+  const ringCircumference = 2 * Math.PI * 38;
+  const ringDashOffset = ringCircumference * (1 - progress / 100);
+
   return (
-    <main className="page dashboard">
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">ILM SARI BIR QADAM</div>
-          <h1>
-            Assalomu alaykum! <span className="greeting-dot">✦</span>
-          </h1>
-          <p>Arab tilini o‘rganish olamiga xush kelibsiz!</p>
-        </div>
-      </div>
-      <section className="welcome-band">
-        <img src={bookImage} alt="Ko‘k muqovali ochiq kitob" referrerPolicy="no-referrer" />
-        <div className="welcome-copy">
-          <span className="small-label">
-            <MagicStar size={14} /> BILIM BILAN YUKSALING
-          </span>
-          <h2>
-            Katta yo‘l kichik
-            <br />
-            qadamdan boshlanadi.
-          </h2>
-          <p>
-            Har bir harf — yangi bilim.
-            <br />
-            Muallimi Soniy bilan arab yozuvini kashf eting.
-          </p>
-          <Button asChild size="lg">
-            <Link to="/lessons/$lessonId" params={{ lessonId: current.id }}>
-              {state.completed.length > 0 ? "O‘rganishni davom ettirish" : "Birinchi darsni boshlash"}{" "}
-              <ArrowRight />
-            </Link>
-          </Button>
-        </div>
-      </section>
-      <div className="stats-grid">
-        <Stat
-          icon={Book}
-          label="O‘rganilgan darslar"
-          value={String(state.completed.length).padStart(2, "0")}
-          detail="Har bir dars — yangi qadam"
-          tone="blue"
-        />
-        <Stat
-          icon={TrendUp}
-          label="Umumiy natija"
-          value={`${Math.round((state.completed.length / lessons.length) * 100)}%`}
-          detail="Bilimingizni bosqichma-bosqich oshiring"
-          tone="teal"
-        />
-        <Stat
-          icon={Task}
-          label="Bajarilgan testlar"
-          value={String(state.completedTests).padStart(2, "0")}
-          detail="O‘zingizni sinab ko‘ring"
-          tone="coral"
-        />
-      </div>
-      <div className="dashboard-columns">
-        <section>
-          <SectionHeading title="O‘rganishni davom ettiring" />
-          <Link
-            to="/lessons/$lessonId"
-            params={{ lessonId: current.id }}
-            className="continue-card"
-          >
-            <span
-              className={`letter-tile ${currentChapter.tone}`}
-              lang="ar"
-              style={currentExample.length > 4 ? { fontSize: 22 } : undefined}
-            >
-              {currentExample}
-            </span>
-            <div className="min-w-0">
-              <div className="eyebrow">
-                0{currentChapter.id}-BO‘LIM · {currentChapter.title.toUpperCase()}
+    <main className="page dashboard lingora-dashboard">
+      <div className="dashboard-grid">
+        <div className="dashboard-main-col">
+          <section className="hero-banner" aria-label="Xush kelibsiz banneri">
+            <img className="hero-bg-img" src="/images/lingora-hero-bird.jpg" alt="Muallimi Soniy qushchasi" />
+            <div className="hero-scrim" aria-hidden="true" />
+            <div className="hero-content">
+              <div className="eyebrow">MUALLIMI SONIY BILAN O‘RGANING</div>
+              <h1 className="hero-title">
+                Assalomu alaykum
+                {state.profileName ? (
+                  <>
+                    ,{" "}
+                    <span className="hero-name-row">
+                      <span className="hero-name">{state.profileName}</span>
+                      <span className="wave-hand" aria-hidden="true">👋</span>
+                    </span>
+                  </>
+                ) : (
+                  <span className="wave-hand" aria-hidden="true"> 👋</span>
+                )}
+              </h1>
+              <p className="hero-sub">Arab yozuvini qadamma-qadam o‘rganing.</p>
+              <Button asChild size="lg" className="hero-cta-btn">
+                <Link to="/lessons/$lessonId" params={{ lessonId: current.id }}>
+                  {state.completed.length ? "Davom etish" : "Boshlash"} <ArrowRight />
+                </Link>
+              </Button>
+            </div>
+          </section>
+          <section className="home-section continue-section">
+            <SectionHeading title="O‘rganishni davom ettiring" link="Barchasi" />
+            <Link to="/lessons/$lessonId" params={{ lessonId: current.id }} className="continue-card">
+              <img className="continue-thumb" src={chapterImages[currentChapter.id]} alt="" />
+              <div className="continue-info">
+                <div className="eyebrow">{currentChapter.title}</div>
+                <h3>{current.title}</h3>
+                <p><Clock size={13} /> {current.examples.length ? current.examples.length + " ta misol" : current.page + "-sahifa"}</p>
               </div>
-              <h3>{current.title}</h3>
-              <p>
-                <Clock size={13} />{" "}
-                {current.examples.length
-                  ? `${current.examples.length} ta misol`
-                  : `${current.page}-sahifa`}
-              </p>
-            </div>
-            <span className="round-arrow">
-              <ArrowRight size={19} />
-            </span>
-          </Link>
-          <SectionHeading title="O‘quv bo‘limlari" link="Barchasini ko‘rish" />
-          <div className="course-grid">
-            {chapters.map((c, i) => (
-              <Link to="/lessons" key={c.id} className="course-card">
-                <div className="course-card-top">
-                  <img className="chapter-art" src={chapterImages[c.id]} alt={`${c.title} rasmi`} />
-                  <span className="chapter-number">0{i + 1}</span>
-                </div>
-                <h3>{c.title}</h3>
-                <p>{c.subtitle}</p>
-                <div className="course-card-bottom">
-                  <span>{lessons.filter((l) => l.chapter === c.id).length} ta dars</span>
-                  <ArrowRight size={17} />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <aside className="dashboard-aside">
-          <section className="journey-panel">
-            <div className="aside-heading">
-              <h3>Sizning o‘quv yo‘lingiz</h3>
-              <TrendUp size={17} />
-            </div>
-            <div className="progress-summary">
-              <span>
-                {state.completed.length}
-                <small> / {lessons.length} dars</small>
-              </span>
-              <b>{Math.round((state.completed.length / lessons.length) * 100)}%</b>
-            </div>
-            <div className="progress-track">
-              <div style={{ width: `${(state.completed.length / lessons.length) * 100}%` }} />
-            </div>
-            <div className="journey-list">
-              {chapters.map((c, i) => (
-                <div key={c.id}>
-                  <span className={"journey-node " + (i === 0 ? "current" : "")}>
-                    {i === 0 ? <Book size={14} /> : i + 1}
-                  </span>
-                  <span>
-                    <strong>{c.title}</strong>
-                    <small>{i === 0 ? "O‘rganishga tayyor" : "Keyingi bosqich"}</small>
-                  </span>
-                  {i === 0 && <span className="tiny-badge">Boshlash</span>}
-                </div>
-              ))}
-            </div>
+              <span className="round-arrow"><ArrowRight size={19} /></span>
+            </Link>
           </section>
-          <section className="test-prompt">
-            <span className="test-prompt-icon">
-              <Cup size={23} />
-            </span>
-            <h3>Bilimingizni sinab ko‘ring</h3>
-            <p>Harflarni qay darajada taniysiz?</p>
-            <Button variant="outline" asChild>
-              <Link to="/tests" search={{ lessonId: undefined }}>
-                Testni boshlash <ArrowRight />
-              </Link>
-            </Button>
-          </section>
-          <section className="recent-section">
-            <h3>So‘nggi ochilgan darslar</h3>
-            {state.recent.length ? (
-              state.recent.map((id) => {
-                const l = lessons.find((x) => x.id === id);
+          <section className="home-section skills-section">
+            <SectionHeading title="Bilimlaringizni rivojlantiring" />
+            <div className="course-grid">
+              {chapters.map((chapter, index) => {
+                const chapterLessons = lessons.filter((lesson) => lesson.chapter === chapter.id);
+                const skillTone = skillTones[index % skillTones.length]!;
+                const SkillIcon = skillIcons[index % skillIcons.length]!;
                 return (
-                  <Link key={id} to="/lessons/$lessonId" params={{ lessonId: id }}>
-                    <Book size={16} />
-                    {l?.title}
+                  <Link to="/lessons/$lessonId" params={{ lessonId: chapterLessons[0]!.id }} key={chapter.id} className={`course-card skill-card ${skillTone}`}>
+                    <span className={`skill-badge ${skillTone}`}><SkillIcon size={18} /></span>
+                    <div className="skill-meta">
+                      <h3>{chapter.title}</h3>
+                      <p>{chapter.subtitle}</p>
+                      <span className="skill-count">{chapterLessons.length} ta dars</span>
+                    </div>
+                    <ArrowRight size={16} className="skill-arrow" />
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+        <aside className="dashboard-aside home-right-rail">
+          <section className="journey-panel home-panel">
+            <div className="aside-heading"><h3>O‘quv natijasi</h3><TrendUp size={17} /></div>
+            <div className="goal-body">
+              <div className="goal-ring-wrap">
+                <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+                  <circle cx="46" cy="46" r="38" fill="none" stroke="var(--border)" strokeWidth="8" />
+                  <circle
+                    cx="46"
+                    cy="46"
+                    r="38"
+                    fill="none"
+                    stroke="var(--primary)"
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringDashOffset}
+                    transform="rotate(-90 46 46)"
+                  />
+                </svg>
+                <div className="goal-ring-center">
+                  <strong className="goal-minutes">{progress}%</strong>
+                  <span className="goal-today">{state.completed.length} / {lessons.length}</span>
+                </div>
+              </div>
+              <div className="goal-copy">
+                <strong>{state.completed.length} ta dars</strong>
+                <span>{lessons.length} ta darsdan bajarildi</span>
+              </div>
+            </div>
+            <div className="progress-track"><div style={{ width: progress + "%" }} /></div>
+            <p className="home-progress-caption">Bajarilgan darslaringiz</p>
+          </section>
+          <section className="journey-panel home-panel roadmap-panel">
+            <div className="aside-heading"><h3>Sizning o‘quv yo‘nalishingiz</h3><Book size={17} /></div>
+            <div className="journey-list">
+              {chapters.map((chapter, index) => {
+                const chapterLessons = lessons.filter((lesson) => lesson.chapter === chapter.id);
+                const completed = chapterLessons.filter((lesson) => state.completed.includes(lesson.id)).length;
+                return (
+                  <Link to="/lessons/$lessonId" params={{ lessonId: chapterLessons[0]!.id }} key={chapter.id}>
+                    <span className={"journey-node " + (completed ? "current" : "")}>{completed ? <TickCircle size={15} /> : index + 1}</span>
+                    <span><strong>{chapter.title}</strong><small>{completed} / {chapterLessons.length} dars</small></span>
                     <ArrowRight2 size={15} />
                   </Link>
                 );
-              })
-            ) : (
-              <div className="recent-empty">
-                <Clock size={19} />
-                <p>Birinchi darsingiz shu yerda paydo bo‘ladi.</p>
-              </div>
-            )}
+              })}
+            </div>
+          </section>
+          <section className="knowledge-panel home-panel">
+            <div className="aside-heading"><h3>Bilimingiz</h3><MagicStar size={17} /></div>
+            <div className="knowledge-stats">
+              <div><span className="knowledge-icon blue"><Book size={17} /></span><span><small>O‘rganilgan darslar</small><strong>{state.completed.length}</strong></span></div>
+              <div><span className="knowledge-icon coral"><Task size={17} /></span><span><small>Bajarilgan testlar</small><strong>{state.completedTests}</strong></span></div>
+            </div>
+            <Button variant="outline" asChild><Link to="/tests" search={{ lessonId: undefined }}>Sinash <ArrowRight /></Link></Button>
           </section>
         </aside>
       </div>
     </main>
-  );
-}
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  icon: typeof Book;
-  label: string;
-  value: string;
-  detail: string;
-  tone: string;
-}) {
-  return (
-    <div className="stat">
-      <span className={`stat-icon ${tone}`}>
-        <Icon size={21} />
-      </span>
-      <div>
-        <span className="stat-label">{label}</span>
-        <div className="stat-value">{value}</div>
-        <small>{detail}</small>
-      </div>
-    </div>
   );
 }
 function SectionHeading({ title, link }: { title: string; link?: string }) {
@@ -274,10 +278,10 @@ function SectionHeading({ title, link }: { title: string; link?: string }) {
 export function LessonsPage() {
   const state = useLearning();
   const [search, setSearch] = useState("");
-  const [chapter, setChapter] = useState(0);
+  const [chapter, setChapter] = useState<number>(chapters[0]!.id);
   const filtered = lessons.filter(
     (l) =>
-      (chapter === 0 || l.chapter === chapter) &&
+      l.chapter === chapter &&
       l.title.toLowerCase().includes(search.toLowerCase()),
   );
   return (
@@ -294,9 +298,6 @@ export function LessonsPage() {
       </div>
       <div className="catalog-toolbar">
         <div className="filter-tabs">
-          <Button variant={chapter === 0 ? "default" : "ghost"} onClick={() => setChapter(0)}>
-            Barchasi
-          </Button>
           {chapters.map((c) => (
             <Button
               key={c.id}
@@ -318,7 +319,7 @@ export function LessonsPage() {
         </label>
       </div>
       {chapters
-        .filter((c) => chapter === 0 || c.id === chapter)
+        .filter((c) => c.id === chapter)
         .map((c) => {
           const list = filtered.filter((l) => l.chapter === c.id);
           return list.length ? (
@@ -332,38 +333,123 @@ export function LessonsPage() {
                 </h2>
                 <span>{list.length} ta dars</span>
               </div>
-              <div className="lesson-list">
-                {list.map((l, i) => {
-                  const lessonIndex = lessons.findIndex((lesson) => lesson.id === l.id);
-                  const isUnlocked =
-                    lessonIndex === 0 ||
-                    lessons.slice(0, lessonIndex).every((lesson) => state.completed.includes(lesson.id));
-                  const isLocked = SEQUENTIAL_LESSON_ACCESS_ENABLED && !isUnlocked;
-                  return (
-                    <Link
-                      to="/lessons/$lessonId"
-                      params={{ lessonId: l.id }}
-                      key={l.id}
-                      className={`lesson-row ${isLocked ? "lesson-row--locked" : ""}`}
-                      aria-disabled={isLocked}
-                      tabIndex={isLocked ? -1 : undefined}
-                      onClick={(event) => {
-                        if (isLocked) event.preventDefault();
-                      }}
-                    >
-                      <span className="lesson-number">{String(i + 1).padStart(2, "0")}</span>
-                      <div>
-                        <h3>{l.title}</h3>
-                      </div>
-                      <span className="lesson-page">{l.page}-sahifa</span>
-                      <span className="lesson-access" aria-label={isLocked ? "Dars qulflangan" : "Dars ochiq"}>
-                        {isLocked ? <Lock size={16} /> : <Unlock size={16} />}
-                      </span>
-                      <ArrowRight2 size={17} />
-                    </Link>
-                  );
-                })}
-              </div>
+              {c.id === 1 ? (
+                <>
+                  {list.some((l) => !CHAPTER1_LETTER_CARDS[l.id]) && (
+                    <div className="alphabet-intro-grid">
+                      {list
+                        .filter((l) => !CHAPTER1_LETTER_CARDS[l.id])
+                        .map((l) => {
+                          const lessonIndex = lessons.findIndex((lesson) => lesson.id === l.id);
+                          const isUnlocked =
+                            lessonIndex === 0 ||
+                            lessons.slice(0, lessonIndex).every((lesson) => state.completed.includes(lesson.id));
+                          const isLocked = SEQUENTIAL_LESSON_ACCESS_ENABLED && !isUnlocked;
+                          const isDone = state.completed.includes(l.id);
+                          return (
+                            <Link
+                              to="/lessons/$lessonId"
+                              params={{ lessonId: l.id }}
+                              key={l.id}
+                              className={`alphabet-intro-card${isLocked ? " is-locked" : ""}${isDone ? " is-done" : ""}`}
+                              aria-disabled={isLocked}
+                              tabIndex={isLocked ? -1 : undefined}
+                              onClick={(event) => {
+                                if (isLocked) event.preventDefault();
+                              }}
+                            >
+                              <span className="alphabet-intro-glyph" lang="ar" dir="rtl">
+                                {l.id === "alphabet" ? "أ ب ت" : "ـَ ـِ ـُ"}
+                              </span>
+                              <div className="alphabet-intro-meta">
+                                <h3>{l.title}</h3>
+                                <span>{l.page}-sahifa</span>
+                              </div>
+                              <span className="lesson-access" aria-label={isLocked ? "Dars qulflangan" : "Dars ochiq"}>
+                                {isLocked ? <Lock size={16} /> : isDone ? <TickCircle size={16} /> : <Unlock size={16} />}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                    </div>
+                  )}
+                  <div className="alphabet-catalog-grid" dir="rtl">
+                    {list
+                      .filter((l) => Boolean(CHAPTER1_LETTER_CARDS[l.id]))
+                      .map((l) => {
+                        const card = CHAPTER1_LETTER_CARDS[l.id]!;
+                        const lessonIndex = lessons.findIndex((lesson) => lesson.id === l.id);
+                        const isUnlocked =
+                          lessonIndex === 0 ||
+                          lessons.slice(0, lessonIndex).every((lesson) => state.completed.includes(lesson.id));
+                        const isLocked = SEQUENTIAL_LESSON_ACCESS_ENABLED && !isUnlocked;
+                        const isDone = state.completed.includes(l.id);
+                        return (
+                          <Link
+                            to="/lessons/$lessonId"
+                            params={{ lessonId: l.id }}
+                            key={l.id}
+                            className={`alphabet-catalog-card${isLocked ? " is-locked" : ""}${isDone ? " is-done" : ""}`}
+                            style={{ "--alpha-tint": card.tint } as CSSProperties}
+                            aria-disabled={isLocked}
+                            tabIndex={isLocked ? -1 : undefined}
+                            onClick={(event) => {
+                              if (isLocked) event.preventDefault();
+                            }}
+                          >
+                            <div className="alphabet-catalog-top">
+                              <span className="alphabet-catalog-letter" lang="ar" style={{ color: card.color }}>
+                                {card.letter}
+                              </span>
+                              <span className="alphabet-icon-wrap" aria-hidden="true">
+                                <img className="alphabet-icon" src={card.icon} alt="" loading="lazy" decoding="async" />
+                              </span>
+                            </div>
+                            <div className="alphabet-catalog-bottom" dir="ltr">
+                              <span className="alphabet-catalog-title">{l.title}</span>
+                              <span className="alphabet-catalog-state" aria-label={isLocked ? "Dars qulflangan" : "Dars ochiq"}>
+                                {isLocked ? <Lock size={14} /> : isDone ? <TickCircle size={14} /> : <ArrowRight2 size={14} />}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                  </div>
+                </>
+              ) : (
+                <div className="lesson-list">
+                  {list.map((l, i) => {
+                    const lessonIndex = lessons.findIndex((lesson) => lesson.id === l.id);
+                    const isUnlocked =
+                      lessonIndex === 0 ||
+                      lessons.slice(0, lessonIndex).every((lesson) => state.completed.includes(lesson.id));
+                    const isLocked = SEQUENTIAL_LESSON_ACCESS_ENABLED && !isUnlocked;
+                    return (
+                      <Link
+                        to="/lessons/$lessonId"
+                        params={{ lessonId: l.id }}
+                        key={l.id}
+                        className={`lesson-row ${isLocked ? "lesson-row--locked" : ""}`}
+                        aria-disabled={isLocked}
+                        tabIndex={isLocked ? -1 : undefined}
+                        onClick={(event) => {
+                          if (isLocked) event.preventDefault();
+                        }}
+                      >
+                        <span className="lesson-number">{String(i + 1).padStart(2, "0")}</span>
+                        <div>
+                          <h3>{l.title}</h3>
+                        </div>
+                        <span className="lesson-page">{l.page}-sahifa</span>
+                        <span className="lesson-access" aria-label={isLocked ? "Dars qulflangan" : "Dars ochiq"}>
+                          {isLocked ? <Lock size={16} /> : <Unlock size={16} />}
+                        </span>
+                        <ArrowRight2 size={17} />
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           ) : null;
         })}
@@ -465,6 +551,7 @@ function ArabicExample({
   playing,
   audioUrl,
   zoom,
+  visual,
   onSelect,
   onSave,
 }: {
@@ -473,6 +560,7 @@ function ArabicExample({
   playing: boolean;
   audioUrl: string | undefined;
   zoom: number;
+  visual?: AlphabetVisual | undefined;
   onSelect: () => void;
   onSave: ((value: string) => Promise<void>) | undefined;
 }) {
@@ -569,7 +657,12 @@ function ArabicExample({
     <Button
       ref={cardRef}
       variant="ghost"
-      className={"arabic-example " + (selected ? "selected" : "")}
+      className={
+        "arabic-example " +
+        (visual ? "arabic-example--alphabet " : "") +
+        (selected ? "selected" : "")
+      }
+      style={visual ? ({ "--alpha-tint": visual.tint } as CSSProperties) : undefined}
       lang="ar"
       aria-pressed={selected}
       onClick={onSelect}
@@ -587,7 +680,11 @@ function ArabicExample({
           : "Tahrirlash uchun ikki marta bosing"
         : undefined}
     >
-      <span ref={textRef} style={{ fontSize }}>
+      <span
+        ref={textRef}
+        className={visual ? "alphabet-letter" : undefined}
+        style={{ fontSize, color: visual?.color }}
+      >
         {text}
       </span>
       {playing ? <span className="sr-only">Audio ijro etilmoqda</span> : null}
@@ -728,7 +825,7 @@ export function LessonPage({ id }: { id: string }) {
               </div>
               <div
                 dir="rtl"
-                className={`arabic-grid zoom-${state.zoom} ${state.spacious ? "spacious" : ""} ${lesson.id === "suralar-boshlanishi" ? "arabic-grid--muqaddima" : ""}`}
+                className={`arabic-grid zoom-${state.zoom} ${state.spacious ? "spacious" : ""} ${lesson.id === "alphabet" ? "arabic-grid--alphabet" : ""} ${lesson.id === "suralar-boshlanishi" ? "arabic-grid--muqaddima" : ""}`}
               >
                 {lesson.examples.map((text, i) => {
                   const displayedText = editedExamples[i] ?? text;
@@ -740,6 +837,7 @@ export function LessonPage({ id }: { id: string }) {
                       playing={playingExampleIndex === i}
                       audioUrl={lesson.exampleAudioUrls?.[i]}
                       zoom={state.zoom}
+                      visual={lesson.id === "alphabet" ? ALPHABET_VISUALS[text] : undefined}
                       onSelect={() => {
                         setSelected(displayedText);
                         setSent(false);
@@ -783,7 +881,7 @@ export function LessonPage({ id }: { id: string }) {
                   variant={state.completed.includes(id) ? "secondary" : "default"}
                 >
                   <TickCircle />
-                  {state.completed.includes(id) ? "Dars tugallangan" : "Darsni tugatish"}
+                  {state.completed.includes(id) ? "Tugallangan" : "Tugatish"}
                 </Button>
               </div>
             </>
@@ -799,7 +897,7 @@ export function LessonPage({ id }: { id: string }) {
             {previous ? (
               <Button asChild variant="outline">
                 <Link to="/lessons/$lessonId" params={{ lessonId: previous.id }}>
-                  <ArrowLeft /> Oldingi dars
+                  <ArrowLeft /> Oldingi
                 </Link>
               </Button>
             ) : (
@@ -809,12 +907,12 @@ export function LessonPage({ id }: { id: string }) {
               state.completed.includes(id) ? (
                 <Button asChild variant="outline">
                   <Link to="/lessons/$lessonId" params={{ lessonId: next.id }}>
-                    Keyingi dars <ArrowRight />
+                    Keyingi <ArrowRight />
                   </Link>
                 </Button>
               ) : (
                 <Button variant="outline" disabled>
-                  Keyingi dars <ArrowRight />
+                  Keyingi <ArrowRight />
                 </Button>
               )
             )}
@@ -856,10 +954,9 @@ export function LessonPage({ id }: { id: string }) {
               <Task size={17} className="text-teal-600" />
               <h3>Dars bo‘yicha test</h3>
             </div>
-            <p>O‘rganganlaringizni test orqali sinab ko‘ring.</p>
             <Button asChild variant="outline" size="sm" className="w-full">
               <Link to="/tests" search={{ lessonId: lesson.id }}>
-                Testlarga o‘tish <ArrowRight size={14} />
+                Testlar <ArrowRight size={14} />
               </Link>
             </Button>
           </section>
@@ -870,7 +967,6 @@ export function LessonPage({ id }: { id: string }) {
               <Flag size={17} className="text-orange-500" />
               <h3>Tuzatish</h3>
             </div>
-            <p>{selected ? "Tanlangan misol bo‘yicha izoh" : "Misol tanlab, xato bildiring"}</p>
             {selected && (
               <div className="selected-preview" dir="rtl" lang="ar">
                 {selected}
@@ -886,10 +982,9 @@ export function LessonPage({ id }: { id: string }) {
                 setModal(true);
               }}
             >
-              <Flag size={13} /> Xatoni bildirish
+              <Flag size={13} /> Bildirish
             </Button>
             {sent && <p className="feedback-success">Email xati tayyorlandi. Uni emailingizdan yuboring.</p>}
-            <small>Tanlangan matn va izoh email xatiga qo‘shiladi.</small>
           </section>
         </aside>
       </div>
@@ -947,7 +1042,7 @@ export function LessonPage({ id }: { id: string }) {
               />
             </div>
             <Button type="submit">
-              Emailda davom etish <Export />
+              Yuborish <Export />
             </Button>
           </form>
         </DialogContent>
@@ -978,7 +1073,7 @@ export function LessonPage({ id }: { id: string }) {
             {selectedVideo && (
               <Button asChild variant="outline" size="sm">
                 <a href={selectedVideo.watchUrl} target="_blank" rel="noopener noreferrer">
-                  <Export size={13} /> YouTube'da ko‘rish
+                  <Export size={13} /> YouTube
                 </a>
               </Button>
             )}
@@ -1021,16 +1116,29 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   const [choice, setChoice] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [confirmSkip, setConfirmSkip] = useState(false);
   const quizRef = useRef<HTMLElement>(null);
+  const advanceTimerRef = useRef<number | null>(null);
   const currentQuestion = questionsForRun[answersForRun.length];
 
+  function clearAdvanceTimer() {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }
+
+  useEffect(() => () => clearAdvanceTimer(), []);
+
   function exitTest() {
+    clearAdvanceTimer();
     setMode(null);
     setQuestionsForRun([]);
     setAnswersForRun([]);
     setChoice(null);
     setChecked(false);
     setFinished(false);
+    setConfirmSkip(false);
     void navigate({ to: "/tests", search: { lessonId: undefined } });
   }
 
@@ -1057,13 +1165,15 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
 
   function beginTest(nextMode: AlphabetTestMode) {
     if (!selectedLesson) return;
+    clearAdvanceTimer();
     const pairs = selectedLesson.examples.flatMap((text, index) => {
       const audioUrl = selectedLesson.exampleAudioUrls?.[index];
       return audioUrl ? [{ text, audioUrl }] : [];
     });
     if (!pairs.length) return;
     const shuffledPairs = shuffled(pairs);
-    const generated = Array.from({ length: 10 }, (_, index) => {
+    const questionCount = Math.min(10, pairs.length);
+    const generated = Array.from({ length: questionCount }, (_, index) => {
       const pair = shuffledPairs[index % shuffledPairs.length]!;
       const options = shuffled(pairs).slice(0, Math.min(4, pairs.length));
       if (!options.some((option) => option.audioUrl === pair.audioUrl)) options[0] = pair;
@@ -1079,12 +1189,33 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     setChoice(null);
     setChecked(false);
     setFinished(false);
+    setConfirmSkip(false);
     setMode(nextMode);
   }
 
-  function nextQuestion() {
-    if (choice === null || !currentQuestion) return;
-    const updated = [...answersForRun, choice === currentQuestion.correctIndex ? 1 : 0];
+  function selectAnswer(index: number) {
+    if (checked || !currentQuestion) return;
+    setChoice(index);
+    setChecked(true);
+    clearAdvanceTimer();
+    advanceTimerRef.current = window.setTimeout(() => {
+      advanceTimerRef.current = null;
+      const updated = [...answersForRun, index === currentQuestion.correctIndex ? 1 : 0];
+      setAnswersForRun(updated);
+      setChoice(null);
+      setChecked(false);
+      if (updated.length === questionsForRun.length) {
+        state.finishTest();
+        setFinished(true);
+      }
+    }, 800);
+  }
+
+  function skipCurrentQuestion() {
+    if (!currentQuestion || checked) return;
+    setConfirmSkip(false);
+    clearAdvanceTimer();
+    const updated = [...answersForRun, 0];
     setAnswersForRun(updated);
     setChoice(null);
     setChecked(false);
@@ -1095,33 +1226,48 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   }
 
   const score = answersForRun.reduce((sum, answer) => sum + answer, 0);
+  const selectedPairsCount = selectedLesson
+    ? selectedLesson.examples.filter((_, i) => selectedLesson.exampleAudioUrls?.[i]).length
+    : 0;
+  const selectedQuestionCount = Math.min(10, selectedPairsCount);
   return (
     <main className="page tests-page">
       <div className="page-heading">
         <div>
           <div className="eyebrow">BILIMINGIZNI MUSTAHKAMLANG</div>
           <h1>Testlar</h1>
-          <p>Alifbo darsini tanlang va har safar yangi test ishlang.</p>
         </div>
-        <span className="count-label"><Cup size={17} /> Har bir testda 10 ta savol</span>
       </div>
 
       {!selectedLesson ? (
         <>
           <div className="section-heading"><h2>Alifbo darslari</h2></div>
-          <div className="course-grid test-course-grid">
-            {eligibleLessons.map((lesson) => (
-              <article className="course-card" key={lesson.id}>
-                <span className="letter-tile gold" lang="ar" dir="rtl">{lesson.examples[0] ?? "ا"}</span>
-                <h3>{lesson.title}</h3>
-                <p>{lesson.examples.filter((_, i) => lesson.exampleAudioUrls?.[i]).length} ta audio va matn</p>
-                <Button asChild variant="outline" className="test-select-button">
-                  <Link to="/tests" search={{ lessonId: lesson.id }} aria-label="Tanlangan dars testini ochish">
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                </Button>
-              </article>
-            ))}
+          <div className="course-grid test-course-grid" dir="rtl">
+            {eligibleLessons.map((lesson) => {
+              const card = CHAPTER1_LETTER_CARDS[lesson.id];
+              const letter = card?.letter ?? lesson.examples[0] ?? "ا";
+              const visual = card ?? ALPHABET_VISUALS[letter];
+              const pairsCount = lesson.examples.filter((_, i) => lesson.exampleAudioUrls?.[i]).length;
+              return (
+                <article className="course-card test-lesson-card" key={lesson.id} dir="ltr">
+                  <div
+                    className="test-letter-box"
+                    style={visual ? ({ "--alpha-tint": visual.tint, color: visual.color } as CSSProperties) : undefined}
+                    lang="ar"
+                    dir="rtl"
+                  >
+                    {letter}
+                  </div>
+                  <h3>{lesson.title}</h3>
+                  <p>{pairsCount} ta audio va matn</p>
+                  <Button asChild variant="outline" className="test-select-button">
+                    <Link to="/tests" search={{ lessonId: lesson.id }} aria-label="Tanlangan dars testini ochish">
+                      Boshlash <ArrowRight size={17} aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </article>
+              );
+            })}
           </div>
         </>
       ) : finished ? (
@@ -1131,19 +1277,19 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
           <h2>{score} / {questionsForRun.length}</h2>
           <p>{score === questionsForRun.length ? "Ajoyib! Barcha javoblar to‘g‘ri." : "Yaxshi urinish! Yana bir bor sinab ko‘ring."}</p>
           <div className="result-actions">
-            <Button onClick={() => beginTest(mode ?? "audio-to-text")}>Yangi test <ArrowRight /></Button>
-            <Button asChild variant="outline"><Link to="/tests" search={{ lessonId: undefined }}>Darslarga qaytish</Link></Button>
+            <Button onClick={() => beginTest(mode ?? "audio-to-text")}>Qayta <ArrowRight /></Button>
+            <Button asChild variant="outline"><Link to="/tests" search={{ lessonId: undefined }}>Darslar</Link></Button>
           </div>
         </section>
       ) : mode && currentQuestion ? (
         <section className="quiz-panel alphabet-quiz-panel" ref={quizRef} role="dialog" aria-modal="true" tabIndex={-1}>
           <div className="quiz-top">
-            <span>{answersForRun.length + 1} / 10 SAVOL · {selectedLesson.title}</span>
+            <span>{answersForRun.length + 1} / {questionsForRun.length} SAVOL · {selectedLesson.title}</span>
             <Button size="sm" variant="outline" className="quiz-exit-button" aria-label="Testdan chiqish" onClick={exitTest}>
-              <ArrowLeft size={16} /> Testdan chiqish
+              <ArrowLeft size={16} /> Chiqish
             </Button>
           </div>
-          <div className="progress-track"><div style={{ width: `${(answersForRun.length / 10) * 100}%` }} /></div>
+          <div className="progress-track"><div style={{ width: `${(answersForRun.length / questionsForRun.length) * 100}%` }} /></div>
           <div className="quiz-content">
             <h2>{mode === "audio-to-text" ? "Tinglang va mos matnni tanlang" : "Matnni tinglab, mos audio yozuvni tanlang"}</h2>
             {mode === "audio-to-text" ? (
@@ -1154,36 +1300,52 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
             <div className="quiz-options test-card-grid">
               {currentQuestion.options.map((option, index) => (
                 mode === "audio-to-text" ? (
-                  <TextCard key={`${option.audioUrl}-${index}`} text={option.text} label={`Matn ${index + 1}`} onSelect={() => !checked && setChoice(index)} disabled={checked} state={checked && index === currentQuestion.correctIndex ? "correct" : checked && choice === index ? "incorrect" : choice === index ? "chosen" : undefined} />
+                  <TextCard key={`${option.audioUrl}-${index}`} text={option.text} label={`Matn ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={checked} state={checked && index === currentQuestion.correctIndex ? "correct" : checked && choice === index ? "incorrect" : choice === index ? "chosen" : undefined} />
                 ) : (
-                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => !checked && setChoice(index)} disabled={checked} state={checked && index === currentQuestion.correctIndex ? "correct" : checked && choice === index ? "incorrect" : choice === index ? "chosen" : undefined} />
+                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={checked} state={checked && index === currentQuestion.correctIndex ? "correct" : checked && choice === index ? "incorrect" : choice === index ? "chosen" : undefined} />
                 )
               ))}
             </div>
-            <Button disabled={choice === null} onClick={() => checked ? nextQuestion() : setChecked(true)}>
-              {checked ? answersForRun.length === 9 ? "Natijani ko‘rish" : "Keyingi savol" : "Tekshirish"}
-            </Button>
           </div>
+          {mode === "text-to-audio" && (
+            <div className="alphabet-test-confirm">
+              <Button disabled={checked} onClick={() => setConfirmSkip(true)}>Keyingi <ArrowRight /></Button>
+            </div>
+          )}
+          <Dialog open={confirmSkip} onOpenChange={setConfirmSkip}>
+            <DialogContent>
+              <DialogTitle>Keyingi savolga o‘tasizmi?</DialogTitle>
+              <DialogDescription>Bu savol javobsiz deb hisoblanadi.</DialogDescription>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setConfirmSkip(false)}>Bekor qilish</Button>
+                <Button onClick={skipCurrentQuestion}>Tasdiqlash <ArrowRight /></Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </section>
       ) : (
         <section className="alphabet-test-setup">
-          <Button variant="ghost" asChild><Link to="/tests" search={{ lessonId: undefined }}><ArrowLeft /> Darslar ro‘yxati</Link></Button>
+          <Button variant="ghost" asChild><Link to="/tests" search={{ lessonId: undefined }}><ArrowLeft /> Orqaga</Link></Button>
           <div className="test-feature">
             <span className="test-feature-icon"><Task size={35} /></span>
-            <div><span className="eyebrow">ALIFBO TESTI</span><h2>{selectedLesson.title}</h2><p>Test turini tanlang. Har bir urinishda savollar va javoblar yangidan aralashtiriladi.</p><span className="test-meta">10 ta savol · {selectedLesson.examples.filter((_, i) => selectedLesson.exampleAudioUrls?.[i]).length} ta audio va matn</span></div>
+            <div><span className="eyebrow">ALIFBO TESTI</span><h2>{selectedLesson.title}</h2><p>Test turini tanlang. Har bir urinishda savollar va javoblar yangidan aralashtiriladi.</p><span className="test-meta">{selectedQuestionCount} ta savol · {selectedPairsCount} ta audio va matn</span></div>
           </div>
           <div className="alphabet-test-modes">
             <div role="button" tabIndex={0} className={`alphabet-test-mode ${mode === "audio-to-text" ? "selected" : ""}`} aria-pressed={mode === "audio-to-text"} onClick={() => setMode("audio-to-text")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setMode("audio-to-text"); }}>
-              <AudioCard audioUrl={selectedLesson.exampleAudioUrls?.find(Boolean) ?? ""} label="Audio namunasi" />
+              <div className="test-content-card test-audio-card test-mode-preview" aria-hidden="true">
+                <Play size={34} className="test-audio-icon" />
+              </div>
               <strong>Audio beriladi</strong><span>Mos arabcha matnni toping</span>
             </div>
             <div role="button" tabIndex={0} className={`alphabet-test-mode ${mode === "text-to-audio" ? "selected" : ""}`} aria-pressed={mode === "text-to-audio"} onClick={() => setMode("text-to-audio")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setMode("text-to-audio"); }}>
-              <TextCard text={selectedLesson.examples[0] ?? ""} label="Matn namunasi" />
+              <div className="test-mode-preview-wrap" aria-hidden="true">
+                <TextCard text={selectedLesson.examples[0] ?? ""} label="Matn namunasi" />
+              </div>
               <strong>Matn beriladi</strong><span>Mos audio yozuvni toping</span>
             </div>
           </div>
           <div className="alphabet-test-confirm">
-            <Button size="lg" disabled={!mode} onClick={() => mode && beginTest(mode)}>Testni boshlash <ArrowRight /></Button>
+            <Button size="lg" disabled={!mode} onClick={() => mode && beginTest(mode)}>Boshlash <ArrowRight /></Button>
           </div>
         </section>
       )}
@@ -1526,91 +1688,105 @@ export function SettingsPage() {
         <div>
           <div className="eyebrow">SIZGA MOS O‘QUV MUHITI</div>
           <h1>Sozlamalar</h1>
-          <p>O‘qish tajribangizni o‘zingizga moslang.</p>
         </div>
       </div>
-      <section className="settings-section">
-        <div>
-          <h2>Arabcha matn</h2>
-          <p>Harf o‘lchami va o‘qish ko‘rinishi</p>
-        </div>
-        <div className="settings-body">
-          <div className="setting-row">
-            <label htmlFor="font-size">Matn o‘lchami</label>
-            <div className="zoom-controls">
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Matnni kichraytirish"
-                disabled={state.zoom === 0}
-                onClick={() => state.setZoom(clampZoom(state.zoom - 1))}
-              >
-                <Minus />
-              </Button>
-              <span>{80 + state.zoom * 20}%</span>
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Matnni kattalashtirish"
-                disabled={state.zoom === 4}
-                onClick={() => state.setZoom(clampZoom(state.zoom + 1))}
-              >
-                <Add />
-              </Button>
+      <div className="settings-unified-card">
+        <section className="settings-section settings-section--profile" id="profile">
+          <div>
+            <h2>Profil</h2>
+          </div>
+          <div className="settings-body">
+            <label className="profile-name-field">Ismingiz
+              <span className="profile-name-input-wrap">
+                <input value={state.profileName} maxLength={40} placeholder="Ismingizni kiriting" onChange={(event) => state.setProfileName(event.target.value)} />
+                <Edit2 size={16} className="profile-name-edit-icon" aria-hidden="true" />
+              </span>
+            </label>
+          </div>
+        </section>
+        <section className="settings-section">
+          <div>
+            <h2>Mavzu</h2>
+          </div>
+          <div className="settings-body">
+            <div className="setting-row">
+              <div>
+                <strong>Kun va tun rejimi</strong>
+              </div>
+              <DayNightToggle
+                mode={state.theme === "dark" ? "night" : "day"}
+                onChange={(mode) => state.setTheme(mode === "night" ? "dark" : "light")}
+              />
             </div>
           </div>
-          <div className={`settings-arabic zoom-${state.zoom}`} lang="ar" dir="rtl">
-            ا ب ت ث ج ح خ
+        </section>
+        <section className="settings-section">
+          <div>
+            <h2>Lotin matn o‘lchami</h2>
           </div>
-          <div className="setting-row">
-            <div>
-              <strong>Keng o‘qish oralig‘i</strong>
-              <p>Misollar orasidagi qo‘shimcha bo‘shliq</p>
-            </div>
-            <Button
-              variant={state.spacious ? "default" : "outline"}
-              role="switch"
-              aria-checked={state.spacious}
-              aria-label="Keng o‘qish oralig‘i"
-              className="toggle-switch"
-              onClick={() => state.setSpacious(!state.spacious)}
-            >
-              <span />
-            </Button>
-          </div>
-        </div>
-      </section>
-      <section className="settings-section">
-        <div>
-          <h2>Lotin matn o‘lchami</h2>
-        </div>
-        <div className="settings-body">
-          <div className="setting-row">
-            <label htmlFor="ui-scale">Matn o‘lchami</label>
-            <div className="zoom-controls">
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Lotin matnni kichraytirish"
-                disabled={state.uiScale <= MIN_UI_SCALE}
-                onClick={() => state.setUiScale(clampUiScale(state.uiScale - 1))}
-              >
-                <Minus />
-              </Button>
-              <span>{uiScaleToPercent(state.uiScale)}%</span>
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Lotin matnni kattalashtirish"
-                disabled={state.uiScale >= MAX_UI_SCALE}
-                onClick={() => state.setUiScale(clampUiScale(state.uiScale + 1))}
-              >
-                <Add />
-              </Button>
+          <div className="settings-body">
+            <div className="setting-row">
+              <label htmlFor="ui-scale">Matn o‘lchami</label>
+              <div className="zoom-controls">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Lotin matnni kichraytirish"
+                  disabled={state.uiScale <= MIN_UI_SCALE}
+                  onClick={() => state.setUiScale(clampUiScale(state.uiScale - 1))}
+                >
+                  <Minus />
+                </Button>
+                <span>{uiScaleToPercent(state.uiScale)}%</span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Lotin matnni kattalashtirish"
+                  disabled={state.uiScale >= MAX_UI_SCALE}
+                  onClick={() => state.setUiScale(clampUiScale(state.uiScale + 1))}
+                >
+                  <Add />
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+        <section className="settings-section">
+          <div>
+            <h2>Arabcha matn</h2>
+            <p>Harf o‘lchami va o‘qish ko‘rinishi</p>
+          </div>
+          <div className="settings-body">
+            <div className="setting-row">
+              <label htmlFor="font-size">Matn o‘lchami</label>
+              <div className="zoom-controls">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Matnni kichraytirish"
+                  disabled={state.zoom === 0}
+                  onClick={() => state.setZoom(clampZoom(state.zoom - 1))}
+                >
+                  <Minus />
+                </Button>
+                <span>{80 + state.zoom * 20}%</span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Matnni kattalashtirish"
+                  disabled={state.zoom === 4}
+                  onClick={() => state.setZoom(clampZoom(state.zoom + 1))}
+                >
+                  <Add />
+                </Button>
+              </div>
+            </div>
+            <div className={`settings-arabic zoom-${state.zoom}`} lang="ar" dir="rtl">
+              ا ب ت ث ج ح خ
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

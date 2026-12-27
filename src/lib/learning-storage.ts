@@ -8,6 +8,9 @@ export type Correction = {
 };
 
 export type PersistedLearningState = {
+  profileName: string;
+  profileGender: "female" | "male";
+  profileConfirmed: boolean;
   completed: string[];
   recent: string[];
   zoom: number;
@@ -21,6 +24,9 @@ export type PersistedLearningState = {
 export const LEARNING_STORAGE_KEY = "muallimi-soniy-state-v1";
 
 export const DEFAULT_LEARNING_STATE: PersistedLearningState = {
+  profileName: "",
+  profileGender: "female",
+  profileConfirmed: false,
   completed: [],
   recent: [],
   zoom: 1,
@@ -71,6 +77,9 @@ export function parseStoredLearningState(raw: string | null): PersistedLearningS
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (!parsed || typeof parsed !== "object") return null;
     return {
+      profileName: typeof parsed["profileName"] === "string" ? parsed["profileName"].slice(0, 40) : DEFAULT_LEARNING_STATE.profileName,
+      profileGender: parsed["profileGender"] === "male" ? "male" : "female",
+      profileConfirmed: parsed["profileConfirmed"] === true,
       completed: Array.isArray(parsed["completed"])
         ? parsed["completed"].filter((x): x is string => typeof x === "string")
         : DEFAULT_LEARNING_STATE.completed,

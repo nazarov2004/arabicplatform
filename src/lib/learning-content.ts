@@ -121,6 +121,7 @@ const allLessons: Lesson[] = [
       "و",
       "ه",
       "ي",
+      "لا",
     ],
   },
 

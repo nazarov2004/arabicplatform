@@ -1,17 +1,25 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bookmark, Home2, Book, Task, Setting2, HambergerMenu } from "iconsax-react";
-import DayNightToggle from "@/components/day-night-toggle";
+import { Bookmark, Home2, Book, Task, Setting2 } from "iconsax-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLearning } from "@/components/learning-provider";
+function getProfileAvatarSrc(gender: "female" | "male") {
+  return gender === "male"
+    ? "/images/lingora-profile-male.jpg"
+    : "/images/lingora-profile-female.jpg";
+}
+
 export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const state = useLearning();
   return (
     <>
       {open ? <button className="sidebar-backdrop" type="button" aria-label="Menyuni yopish" onClick={onClose} /> : null}
       <aside id="site-sidebar" className={`site-sidebar${open ? " is-open" : ""}`} aria-hidden={!open} inert={!open}>
         <Link to="/" className="brand" aria-label="Muallimi Soniy bosh sahifa" onClick={onClose} tabIndex={open ? 0 : -1}>
           <span className="brand-mark">
-            <img src="/logo.png" alt="" />
+            <img src="/images/lingora-bird-mascot.jpg" alt="" />
           </span>
+          <span className="brand-copy"><strong>Muallimi Soniy</strong><small>Arab yozuvini o‘rganish</small></span>
         </Link>
         <nav aria-label="Asosiy navigatsiya">
           {(
@@ -20,7 +28,6 @@ export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => vo
               { to: "/lessons", name: "Darslar", icon: Book },
               { to: "/tests", name: "Testlar", icon: Task },
               { to: "/source", name: "Asl manba", icon: Bookmark },
-              { to: "/settings", name: "Sozlamalar", icon: Setting2 },
             ] as const
           ).map((item) => (
             <Link
@@ -39,47 +46,95 @@ export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => vo
             </Link>
           ))}
         </nav>
+        <Link to="/settings" hash="profile" className={`sidebar-profile-link${path.startsWith("/settings") ? " active" : ""}`} onClick={onClose} tabIndex={open ? 0 : -1}>
+          <span className="profile-avatar" aria-hidden="true"><img src={getProfileAvatarSrc(state.profileGender)} alt="" /></span>
+          <span className="sidebar-profile-copy"><strong>{state.profileName || "Profil"}</strong><small>Profilni tahrirlash</small></span>
+          <Setting2 className="sidebar-profile-settings" size={17} aria-hidden="true" />
+        </Link>
       </aside>
     </>
   );
 }
-export function AppBar({ sidebarOpen, onMenuClick }: { sidebarOpen: boolean; onMenuClick: () => void }) {
+export function ProfileSetupGate() {
   const state = useLearning();
+  const [name, setName] = useState("");
+  const [gender, setGender] = useState<"female" | "male" | null>(null);
+
+  useEffect(() => {
+    if (!state.profileReady) return;
+    setName(state.profileName);
+    setGender(state.profileConfirmed ? state.profileGender : null);
+  }, [state.profileReady, state.profileConfirmed, state.profileName, state.profileGender]);
+
+  useEffect(() => {
+    if (!state.profileReady || state.profileConfirmed) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [state.profileReady, state.profileConfirmed]);
+
+  if (!state.profileReady || state.profileConfirmed) return null;
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!gender) return;
+    state.confirmProfile(name, gender);
+  };
+
   return (
-    <header className="app-bar">
-      <div className="site-status-banner" role="status" aria-label="Sayt test rejimida ishlayapti">
-        <span className="site-status-track" aria-hidden="true">
-          <span className="site-status-set">
-            <span lang="uz">Sayt hozircha test rejimida ishlayapti</span>
-            <span lang="ru">Сайт пока работает в тестовом режиме</span>
-            <span lang="en">The site is currently in test mode</span>
-          </span>
-          <span className="site-status-set" aria-hidden="true">
-            <span lang="uz">Sayt hozircha test rejimida ishlayapti</span>
-            <span lang="ru">Сайт пока работает в тестовом режиме</span>
-            <span lang="en">The site is currently in test mode</span>
-          </span>
-        </span>
-      </div>
-      <button
-        className="sidebar-toggle"
-        type="button"
-        aria-label={sidebarOpen ? "Yon menyuni yopish" : "Yon menyuni ochish"}
-        aria-expanded={sidebarOpen}
-        aria-controls="site-sidebar"
-        onClick={onMenuClick}
-      >
-        <HambergerMenu size={24} />
-      </button>
-      <div className="header-actions">
-        <DayNightToggle
-          mode={state.theme === "dark" ? "night" : "day"}
-          onChange={(mode) => state.setTheme(mode === "night" ? "dark" : "light")}
-        />
-      </div>
-    </header>
+    <div className="profile-gate-backdrop">
+      <form className="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title" onSubmit={submit}>
+        <img className="profile-gate-avatar" src={getProfileAvatarSrc(gender ?? state.profileGender)} alt="Tanlangan profil rasmi" />
+        <div className="profile-gate-kicker">MUALLIMI SONIY</div>
+        <h2 id="profile-gate-title">Profilingizni sozlang</h2>
+        <p>Davom etish uchun ismingizni kiriting va avatar tanlang.</p>
+        <label className="profile-gate-name">Ismingiz
+          <input autoFocus autoComplete="given-name" maxLength={40} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ismingizni yozing" required />
+        </label>
+        <fieldset className="profile-gate-genders">
+          <legend>Jinsni tanlang</legend>
+          {(["female", "male"] as const).map((option) => (
+            <label className={gender === option ? "selected" : ""} key={option}>
+              <input type="radio" name="profile-gender" value={option} checked={gender === option} onChange={() => setGender(option)} />
+              <span className="profile-avatar"><img src={getProfileAvatarSrc(option)} alt="" /></span>
+              <span>{option === "female" ? "Ayol" : "Erkak"}</span>
+            </label>
+          ))}
+        </fieldset>
+        <button className="profile-gate-submit" type="submit" disabled={!name.trim() || !gender}>Tasdiqlash va davom etish <span aria-hidden="true">→</span></button>
+      </form>
+    </div>
   );
 }
+export function MobileBottomNav() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const items = [
+    { to: "/", name: "Bosh sahifa", icon: Home2 },
+    { to: "/lessons", name: "Darslar", icon: Book },
+    { to: "/tests", name: "Testlar", icon: Task },
+    { to: "/source", name: "Asl manba", icon: Bookmark },
+    { to: "/settings", name: "Sozlamalar", icon: Setting2 },
+  ] as const;
+
+  return (
+    <nav className="mobile-bottom-nav" aria-label="Mobil navigatsiya">
+      {items.map((item) => {
+        const isActive = item.to === "/" ? path === "/" : path.startsWith(item.to);
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={`mb-tab${isActive ? " active" : ""}`}
+          >
+            <item.icon size={20} />
+            <span>{item.name}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer className="site-footer">

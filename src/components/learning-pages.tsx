@@ -1113,12 +1113,14 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   const [mode, setMode] = useState<AlphabetTestMode | null>(null);
   const [questionsForRun, setQuestionsForRun] = useState<AlphabetTestQuestion[]>([]);
   const [answersForRun, setAnswersForRun] = useState<number[]>([]);
+  const [questionIndex, setQuestionIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
+  const [answered, setAnswered] = useState(false);
   const [finished, setFinished] = useState(false);
   const quizRef = useRef<HTMLElement>(null);
   const advanceTimerRef = useRef<number | null>(null);
-  const currentQuestion = questionsForRun[answersForRun.length];
+  const currentQuestion = questionsForRun[questionIndex];
 
   function clearAdvanceTimer() {
     if (advanceTimerRef.current !== null) {
@@ -1134,8 +1136,10 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     setMode(null);
     setQuestionsForRun([]);
     setAnswersForRun([]);
+    setQuestionIndex(0);
     setChoice(null);
     setChecked(false);
+    setAnswered(false);
     setFinished(false);
     void navigate({ to: "/tests", search: { lessonId: undefined } });
   }
@@ -1183,18 +1187,20 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
       };
     });
     setQuestionsForRun(generated);
-    setAnswersForRun([]);
+    setAnswersForRun(Array(generated.length).fill(0));
+    setQuestionIndex(0);
     setChoice(null);
     setChecked(false);
+    setAnswered(false);
     setFinished(false);
     setMode(nextMode);
   }
 
   function selectAnswer(index: number) {
-    if (checked || !currentQuestion) return;
+    if (answered || !currentQuestion) return;
     setChoice(index);
-    setChecked(true);
     if (mode === "audio-to-text") {
+      setChecked(true);
       clearAdvanceTimer();
       advanceTimerRef.current = window.setTimeout(() => {
         advanceTimerRef.current = null;
@@ -1204,19 +1210,35 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   }
 
   function recordAnswer(points: number) {
-    const updated = [...answersForRun, points];
-    setAnswersForRun(updated);
-    setChoice(null);
-    setChecked(false);
-    if (updated.length === questionsForRun.length) {
+    setAnswersForRun((prev) => {
+      const updated = [...prev];
+      updated[questionIndex] = points;
+      return updated;
+    });
+    setAnswered(true);
+    if (questionIndex + 1 >= questionsForRun.length) {
       state.finishTest();
       setFinished(true);
     }
   }
 
   function handleNext() {
-    if (!currentQuestion || !checked || choice === null) return;
-    recordAnswer(choice === currentQuestion.correctIndex ? 1 : 0);
+    if (!currentQuestion) return;
+    if (!answered) {
+      if (choice === null) return;
+      recordAnswer(choice === currentQuestion.correctIndex ? 1 : 0);
+    } else {
+      const next = questionIndex + 1;
+      setChoice(null);
+      setChecked(false);
+      setAnswered(false);
+      if (next >= questionsForRun.length) {
+        state.finishTest();
+        setFinished(true);
+      } else {
+        setQuestionIndex(next);
+      }
+    }
   }
 
   const score = answersForRun.reduce((sum, answer) => sum + answer, 0);
@@ -1278,12 +1300,12 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
       ) : mode && currentQuestion ? (
         <section className="quiz-panel alphabet-quiz-panel" ref={quizRef} role="dialog" aria-modal="true" tabIndex={-1}>
           <div className="quiz-top">
-            <span>{answersForRun.length + 1} / {questionsForRun.length} SAVOL · {selectedLesson.title}</span>
+            <span>{questionIndex + 1} / {questionsForRun.length} SAVOL · {selectedLesson.title}</span>
             <Button size="sm" variant="outline" className="quiz-exit-button" aria-label="Testdan chiqish" onClick={exitTest}>
               <ArrowLeft size={16} /> Chiqish
             </Button>
           </div>
-          <div className="progress-track"><div style={{ width: `${(answersForRun.length / questionsForRun.length) * 100}%` }} /></div>
+          <div className="progress-track"><div style={{ width: `${(questionIndex / questionsForRun.length) * 100}%` }} /></div>
           <div className="quiz-content">
             <h2>{mode === "audio-to-text" ? "Tinglang va mos matnni tanlang" : "Matnni tinglab, mos audio yozuvni tanlang"}</h2>
             {mode === "audio-to-text" ? (
@@ -1294,16 +1316,16 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
             <div className="quiz-options test-card-grid">
               {currentQuestion.options.map((option, index) => (
                 mode === "audio-to-text" ? (
-                  <TextCard key={`${option.audioUrl}-${index}`} text={option.text} label={`Matn ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={checked} state={checked && index === currentQuestion.correctIndex ? "correct" : checked && choice === index ? "incorrect" : choice === index ? "chosen" : undefined} />
+                  <TextCard key={`${option.audioUrl}-${index}`} text={option.text} label={`Matn ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={checked || answered} state={answered ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
                 ) : (
-                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={checked} state={checked && index === currentQuestion.correctIndex ? "correct" : checked && choice === index ? "incorrect" : choice === index ? "chosen" : undefined} />
+                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={answered} state={answered ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
                 )
               ))}
             </div>
           </div>
           {mode === "text-to-audio" && (
             <div className="alphabet-test-confirm">
-              <Button disabled={!checked} onClick={handleNext}>Keyingi <ArrowRight /></Button>
+              <Button disabled={!choice} onClick={handleNext}>Keyingi <ArrowRight /></Button>
             </div>
           )}
         </section>

@@ -69,7 +69,7 @@ export function AboutPage() {
             </Button>
           </div>
         </div>
-        <img src="/images/lingora-bird-mascot.webp" alt="" width={190} height={190} decoding="async" />
+        <img src="/images/lingora-bird-mascot-large.webp" alt="" width={180} height={180} decoding="async" />
       </section>
 
       <dl className="about-stats">

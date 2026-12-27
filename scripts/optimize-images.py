@@ -30,6 +30,7 @@ def main() -> None:
     public_images = ROOT / "public" / "images"
     save_webp(public_images / "lingora-hero-bird.jpg", public_images / "lingora-hero-bird.webp", (960, 720), 76)
     save_webp(public_images / "lingora-bird-mascot.jpg", public_images / "lingora-bird-mascot.webp", (96, 96), 78)
+    save_webp(public_images / "lingora-bird-mascot.jpg", public_images / "lingora-bird-mascot-large.webp", (480, 480), 86)
     save_webp(public_images / "lingora-profile-female.jpg", public_images / "lingora-profile-female.webp", (128, 128), 78)
     save_webp(public_images / "lingora-profile-male.jpg", public_images / "lingora-profile-male.webp", (128, 128), 78)
 

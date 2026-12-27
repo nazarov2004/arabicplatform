@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   Book,
   Book1,
-  Bookmark,
   Check,
   TickCircle,
   ArrowRight2,
@@ -15,7 +14,6 @@ import {
   Export,
   Flag,
   Heart,
-  Home2,
   Task,
   Lock,
   Unlock,
@@ -24,7 +22,6 @@ import {
   Play,
   Add,
   SearchNormal,
-  Setting2,
   MagicStar,
   Cup,
   TrendUp,
@@ -124,12 +121,6 @@ const ALPHABET_VISUALS: Record<string, AlphabetVisual> = {
 
 // Lokal ishlab chiqishda darslar ochiq; productionda ketma-ket qulf ishlaydi.
 const SEQUENTIAL_LESSON_ACCESS_ENABLED = !import.meta.env.DEV;
-function getProfileAvatarSrc(gender: "female" | "male") {
-  return gender === "male"
-    ? "/images/lingora-profile-male.jpg"
-    : "/images/lingora-profile-female.jpg";
-}
-
 export function HomePage() {
   const state = useLearning();
   const fallbackLesson = lessons[0]!;
@@ -144,56 +135,16 @@ export function HomePage() {
   const ringCircumference = 2 * Math.PI * 38;
   const ringDashOffset = ringCircumference * (1 - progress / 100);
 
-  const menuItems = [
-    { to: "/", name: "Bosh sahifa", icon: Home2 },
-    { to: "/lessons", name: "Darslar", icon: Book },
-    { to: "/tests", name: "Testlar", icon: Task },
-    { to: "/source", name: "Asl manba", icon: Bookmark },
-  ] as const;
-
   return (
-    <main className="dashboard-root">
-      <div className="dashboard-body">
-        {/* Step 4: Sidebar */}
-        <aside className="dashboard-sidebar">
-          <div className="dashboard-logo">
-            <Link to="/" className="brand" aria-label="Muallimi Soniy bosh sahifa">
-              <span className="brand-mark">
-                <img src="/images/lingora-bird-mascot.jpg" alt="" />
-              </span>
-              <span className="brand-copy"><strong>Muallimi Soniy</strong><small>Arab yozuvini o‘rganish</small></span>
-            </Link>
-          </div>
-          <nav className="dashboard-menu" aria-label="Asosiy navigatsiya">
-            {menuItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                title={item.name}
-                className="dashboard-nav-link"
-              >
-                <item.icon className="dashboard-nav-icon" size={20} />
-                <span className="dashboard-nav-text">{item.name}</span>
-              </Link>
-            ))}
-          </nav>
-          <div className="dashboard-profile">
-            <Link to="/settings" hash="profile" className="sidebar-profile-link">
-              <span className="profile-avatar" aria-hidden="true"><img src={getProfileAvatarSrc(state.profileGender)} alt="" /></span>
-              <span className="sidebar-profile-copy"><strong>{state.profileName || "Profil"}</strong><small>Profilni tahrirlash</small></span>
-              <Setting2 className="sidebar-profile-settings" size={17} aria-hidden="true" />
-            </Link>
-          </div>
-        </aside>
-
-        {/* Step 2: Main column */}
-        <div className="dashboard-main">
-          <section className="dashboard-banner" aria-label="Xush kelibsiz banneri">
+    <main className="page dashboard lingora-dashboard">
+      <div className="dashboard-grid">
+        <div className="dashboard-main-col">
+          <section className="hero-banner" aria-label="Xush kelibsiz banneri">
             <img className="hero-bg-img" src="/images/lingora-hero-bird.jpg" alt="Muallimi Soniy qushchasi" />
             <div className="hero-scrim" aria-hidden="true" />
             <div className="hero-content">
-              <div className="dashboard-eyebrow">MUALLIMI SONIY BILAN O‘RGANING</div>
-              <h1 className="dashboard-hero-title">
+              <div className="eyebrow">MUALLIMI SONIY BILAN O‘RGANING</div>
+              <h1 className="hero-title">
                 Assalomu alaykum
                 {state.profileName ? (
                   <>
@@ -207,7 +158,7 @@ export function HomePage() {
                   <span className="wave-hand" aria-hidden="true"> 👋</span>
                 )}
               </h1>
-              <p className="dashboard-hero-sub">Arab yozuvini qadamma-qadam o‘rganing.</p>
+              <p className="hero-sub">Arab yozuvini qadamma-qadam o‘rganing.</p>
               <Button asChild size="lg" className="hero-cta-btn">
                 <Link to="/lessons/$lessonId" params={{ lessonId: current.id }}>
                   {state.completed.length ? "Davom etish" : "Boshlash"} <ArrowRight />
@@ -215,27 +166,20 @@ export function HomePage() {
               </Button>
             </div>
           </section>
-
-          <section className="dashboard-continue">
-            <div className="dashboard-section-heading">
-              <h2>O‘rganishni davom ettiring</h2>
-              <Link to="/lessons">Barchasi <ArrowRight size={14} /></Link>
-            </div>
+          <section className="home-section continue-section">
+            <SectionHeading title="O‘rganishni davom ettiring" link="Barchasi" />
             <Link to="/lessons/$lessonId" params={{ lessonId: current.id }} className="continue-card">
               <img className="continue-thumb" src={chapterImages[currentChapter.id]} alt="" />
               <div className="continue-info">
-                <div className="dashboard-eyebrow">{currentChapter.title}</div>
+                <div className="eyebrow">{currentChapter.title}</div>
                 <h3>{current.title}</h3>
                 <p><Clock size={13} /> {current.examples.length ? current.examples.length + " ta misol" : current.page + "-sahifa"}</p>
               </div>
               <span className="round-arrow"><ArrowRight size={19} /></span>
             </Link>
           </section>
-
-          <section className="dashboard-skills">
-            <div className="dashboard-section-heading">
-              <h2>Bilimlaringizni rivojlantiring</h2>
-            </div>
+          <section className="home-section skills-section">
+            <SectionHeading title="Bilimlaringizni rivojlantiring" />
             <div className="course-grid">
               {chapters.map((chapter, index) => {
                 const chapterLessons = lessons.filter((lesson) => lesson.chapter === chapter.id);
@@ -256,11 +200,9 @@ export function HomePage() {
             </div>
           </section>
         </div>
-
-        {/* Step 3: Right column */}
-        <aside className="dashboard-right">
-          <section className="dashboard-result">
-            <div className="dashboard-aside-heading"><h3>O‘quv natijasi</h3><TrendUp size={17} /></div>
+        <aside className="dashboard-aside home-right-rail">
+          <section className="journey-panel home-panel">
+            <div className="aside-heading"><h3>O‘quv natijasi</h3><TrendUp size={17} /></div>
             <div className="goal-body">
               <div className="goal-ring-wrap">
                 <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
@@ -291,9 +233,8 @@ export function HomePage() {
             <div className="progress-track"><div style={{ width: progress + "%" }} /></div>
             <p className="home-progress-caption">Bajarilgan darslaringiz</p>
           </section>
-
-          <section className="dashboard-roadmap">
-            <div className="dashboard-aside-heading"><h3>Sizning o‘quv yo‘nalishingiz</h3><Book size={17} /></div>
+          <section className="journey-panel home-panel roadmap-panel">
+            <div className="aside-heading"><h3>Sizning o‘quv yo‘nalishingiz</h3><Book size={17} /></div>
             <div className="journey-list">
               {chapters.map((chapter, index) => {
                 const chapterLessons = lessons.filter((lesson) => lesson.chapter === chapter.id);
@@ -308,9 +249,8 @@ export function HomePage() {
               })}
             </div>
           </section>
-
-          <section className="dashboard-knowledge">
-            <div className="dashboard-aside-heading"><h3>Bilimingiz</h3><MagicStar size={17} /></div>
+          <section className="knowledge-panel home-panel">
+            <div className="aside-heading"><h3>Bilimingiz</h3><MagicStar size={17} /></div>
             <div className="knowledge-stats">
               <div><span className="knowledge-icon blue"><Book size={17} /></span><span><small>O‘rganilgan darslar</small><strong>{state.completed.length}</strong></span></div>
               <div><span className="knowledge-icon coral"><Task size={17} /></span><span><small>Bajarilgan testlar</small><strong>{state.completedTests}</strong></span></div>

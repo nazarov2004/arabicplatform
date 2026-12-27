@@ -1116,7 +1116,6 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   const [choice, setChoice] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [confirmSkip, setConfirmSkip] = useState(false);
   const quizRef = useRef<HTMLElement>(null);
   const advanceTimerRef = useRef<number | null>(null);
   const currentQuestion = questionsForRun[answersForRun.length];
@@ -1138,7 +1137,6 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     setChoice(null);
     setChecked(false);
     setFinished(false);
-    setConfirmSkip(false);
     void navigate({ to: "/tests", search: { lessonId: undefined } });
   }
 
@@ -1189,7 +1187,6 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     setChoice(null);
     setChecked(false);
     setFinished(false);
-    setConfirmSkip(false);
     setMode(nextMode);
   }
 
@@ -1197,25 +1194,17 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     if (checked || !currentQuestion) return;
     setChoice(index);
     setChecked(true);
-    clearAdvanceTimer();
-    advanceTimerRef.current = window.setTimeout(() => {
-      advanceTimerRef.current = null;
-      const updated = [...answersForRun, index === currentQuestion.correctIndex ? 1 : 0];
-      setAnswersForRun(updated);
-      setChoice(null);
-      setChecked(false);
-      if (updated.length === questionsForRun.length) {
-        state.finishTest();
-        setFinished(true);
-      }
-    }, 800);
+    if (mode === "audio-to-text") {
+      clearAdvanceTimer();
+      advanceTimerRef.current = window.setTimeout(() => {
+        advanceTimerRef.current = null;
+        recordAnswer(index === currentQuestion.correctIndex ? 1 : 0);
+      }, 800);
+    }
   }
 
-  function skipCurrentQuestion() {
-    if (!currentQuestion || checked) return;
-    setConfirmSkip(false);
-    clearAdvanceTimer();
-    const updated = [...answersForRun, 0];
+  function recordAnswer(points: number) {
+    const updated = [...answersForRun, points];
     setAnswersForRun(updated);
     setChoice(null);
     setChecked(false);
@@ -1223,6 +1212,11 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
       state.finishTest();
       setFinished(true);
     }
+  }
+
+  function handleNext() {
+    if (!currentQuestion || !checked || choice === null) return;
+    recordAnswer(choice === currentQuestion.correctIndex ? 1 : 0);
   }
 
   const score = answersForRun.reduce((sum, answer) => sum + answer, 0);
@@ -1309,19 +1303,9 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
           </div>
           {mode === "text-to-audio" && (
             <div className="alphabet-test-confirm">
-              <Button disabled={checked} onClick={() => setConfirmSkip(true)}>Keyingi <ArrowRight /></Button>
+              <Button disabled={!checked} onClick={handleNext}>Keyingi <ArrowRight /></Button>
             </div>
           )}
-          <Dialog open={confirmSkip} onOpenChange={setConfirmSkip}>
-            <DialogContent>
-              <DialogTitle>Keyingi savolga o‘tasizmi?</DialogTitle>
-              <DialogDescription>Bu savol javobsiz deb hisoblanadi.</DialogDescription>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setConfirmSkip(false)}>Bekor qilish</Button>
-                <Button onClick={skipCurrentQuestion}>Tasdiqlash <ArrowRight /></Button>
-              </div>
-            </DialogContent>
-          </Dialog>
         </section>
       ) : (
         <section className="alphabet-test-setup">

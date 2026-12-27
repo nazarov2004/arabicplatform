@@ -16,6 +16,8 @@ import { Route as SourceRouteImport } from './routes/source'
 import { Route as TestsRouteImport } from './routes/tests'
 import { Route as LessonsIndexRouteImport } from './routes/lessons.index'
 import { Route as LessonsLessonIdRouteImport } from './routes/lessons.$lessonId'
+import { Route as ApiAudioGrantRouteImport } from './routes/api/audio/grant'
+import { Route as ApiAudioStreamIdRouteImport } from './routes/api/audio/stream.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +54,16 @@ const LessonsLessonIdRoute = LessonsLessonIdRouteImport.update({
   path: '/$lessonId',
   getParentRoute: () => LessonsRoute,
 } as any)
+const ApiAudioGrantRoute = ApiAudioGrantRouteImport.update({
+  id: '/api/audio/grant',
+  path: '/api/audio/grant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAudioStreamIdRoute = ApiAudioStreamIdRouteImport.update({
+  id: '/api/audio/stream/$id',
+  path: '/api/audio/stream/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +73,8 @@ export interface FileRoutesByFullPath {
   '/tests': typeof TestsRoute
   '/lessons/$lessonId': typeof LessonsLessonIdRoute
   '/lessons/': typeof LessonsIndexRoute
+  '/api/audio/grant': typeof ApiAudioGrantRoute
+  '/api/audio/stream/$id': typeof ApiAudioStreamIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -69,6 +83,8 @@ export interface FileRoutesByTo {
   '/tests': typeof TestsRoute
   '/lessons/$lessonId': typeof LessonsLessonIdRoute
   '/lessons': typeof LessonsIndexRoute
+  '/api/audio/grant': typeof ApiAudioGrantRoute
+  '/api/audio/stream/$id': typeof ApiAudioStreamIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -79,6 +95,8 @@ export interface FileRoutesById {
   '/tests': typeof TestsRoute
   '/lessons/$lessonId': typeof LessonsLessonIdRoute
   '/lessons/': typeof LessonsIndexRoute
+  '/api/audio/grant': typeof ApiAudioGrantRoute
+  '/api/audio/stream/$id': typeof ApiAudioStreamIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -90,9 +108,18 @@ export interface FileRouteTypes {
     | '/tests'
     | '/lessons/$lessonId'
     | '/lessons/'
+    | '/api/audio/grant'
+    | '/api/audio/stream/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/settings' | '/source' | '/tests' | '/lessons/$lessonId' | '/lessons'
+    | '/'
+    | '/settings'
+    | '/source'
+    | '/tests'
+    | '/lessons/$lessonId'
+    | '/lessons'
+    | '/api/audio/grant'
+    | '/api/audio/stream/$id'
   id:
     | '__root__'
     | '/'
@@ -102,6 +129,8 @@ export interface FileRouteTypes {
     | '/tests'
     | '/lessons/$lessonId'
     | '/lessons/'
+    | '/api/audio/grant'
+    | '/api/audio/stream/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -110,6 +139,8 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SourceRoute: typeof SourceRoute
   TestsRoute: typeof TestsRoute
+  ApiAudioGrantRoute: typeof ApiAudioGrantRoute
+  ApiAudioStreamIdRoute: typeof ApiAudioStreamIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -163,6 +194,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LessonsLessonIdRouteImport
       parentRoute: typeof LessonsRoute
     }
+    '/api/audio/grant': {
+      id: '/api/audio/grant'
+      path: '/api/audio/grant'
+      fullPath: '/api/audio/grant'
+      preLoaderRoute: typeof ApiAudioGrantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/audio/stream/$id': {
+      id: '/api/audio/stream/$id'
+      path: '/api/audio/stream/$id'
+      fullPath: '/api/audio/stream/$id'
+      preLoaderRoute: typeof ApiAudioStreamIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -185,6 +230,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SourceRoute: SourceRoute,
   TestsRoute: TestsRoute,
+  ApiAudioGrantRoute: ApiAudioGrantRoute,
+  ApiAudioStreamIdRoute: ApiAudioStreamIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

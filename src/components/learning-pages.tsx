@@ -34,7 +34,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLearning } from "@/components/learning-provider";
 import { PronunciationPractice } from "@/components/pronunciation-practice";
-import { playExclusive, releaseAudio } from "@/lib/audio-playback";
+import { getSharedAudio, isAbortError, playExclusive, releaseAudio, stopActiveAudio } from "@/lib/audio-playback";
+import { resolvePlayableAudioUrl } from "@/lib/protected-audio";
 import { chapters, lessons, questions, scoreAnswers, clampZoom } from "@/lib/learning-content";
 import type { Dua } from "@/lib/learning-content";
 import { clampUiScale, uiScaleToPercent, MAX_UI_SCALE, MIN_UI_SCALE } from "@/lib/learning-storage";
@@ -772,13 +773,18 @@ export function LessonPage({ id }: { id: string }) {
     }
 
     currentAudio?.pause();
-    const audio = new Audio(audioUrl);
+    const audio = getSharedAudio();
     exampleAudioRef.current = audio;
     setPlayingExampleIndex(exampleIndex);
     audio.addEventListener("ended", () => setPlayingExampleIndex(null), { once: true });
     audio.addEventListener("pause", () => setPlayingExampleIndex(null), { once: true });
     audio.addEventListener("error", () => setPlayingExampleIndex(null), { once: true });
-    void playExclusive(audio).catch(() => setPlayingExampleIndex(null));
+    void resolvePlayableAudioUrl(audioUrl)
+      .then((playableUrl) => {
+        audio.src = playableUrl;
+        return playExclusive(audio);
+      })
+      .catch(() => setPlayingExampleIndex(null));
   };
   const lessonVideos = (lesson.videos ?? []).map((v, i) => {
     const rawUrl = typeof v === "string" ? v : v.url;
@@ -1119,6 +1125,8 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   const [finished, setFinished] = useState(false);
   const quizRef = useRef<HTMLElement>(null);
   const advanceTimerRef = useRef<number | null>(null);
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [playingId, setPlayingId] = useState<number | null>(null);
   const currentQuestion = questionsForRun[questionIndex];
 
   function clearAdvanceTimer() {
@@ -1128,10 +1136,73 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
     }
   }
 
-  useEffect(() => () => clearAdvanceTimer(), []);
+  function haltSharedAudio() {
+    const audio = currentAudioRef.current ?? getSharedAudio();
+    currentAudioRef.current = audio;
+    audio.onended = null;
+    stopActiveAudio();
+    audio.pause();
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // currentTime can throw before the element has metadata.
+    }
+    audio.src = "";
+    audio.removeAttribute("src");
+    audio.load();
+  }
+
+  function stopTestAudio() {
+    haltSharedAudio();
+    setPlayingId(null);
+  }
+
+  function playOptionAudio(url: string, optionId: number) {
+    const previous = currentAudioRef.current;
+    if (previous) {
+      previous.onended = null;
+      previous.pause();
+      try {
+        previous.currentTime = 0;
+      } catch {
+        // Ignore a reset that happens before the previous clip has loaded.
+      }
+      previous.src = "";
+      previous.removeAttribute("src");
+      previous.load();
+    }
+
+    const audio = getSharedAudio();
+    currentAudioRef.current = audio;
+    setPlayingId(optionId);
+    audio.onended = () => {
+      setPlayingId((current) => (current === optionId ? null : current));
+    };
+    void resolvePlayableAudioUrl(url)
+      .then((playableUrl) => {
+        if (currentAudioRef.current !== audio) return;
+        audio.src = playableUrl;
+        return playExclusive(audio);
+      })
+      .catch((error: unknown) => {
+        if (isAbortError(error)) return;
+        setPlayingId((current) => (current === optionId ? null : current));
+      });
+  }
+
+  useEffect(() => () => {
+    clearAdvanceTimer();
+    haltSharedAudio();
+  }, []);
+
+  useEffect(() => {
+    haltSharedAudio();
+    setPlayingId(null);
+  }, [questionIndex, mode, finished, lessonId]);
 
   function exitTest() {
     clearAdvanceTimer();
+    stopTestAudio();
     setMode(null);
     setQuestionsForRun([]);
     setAnswersForRun([]);
@@ -1166,6 +1237,7 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   function beginTest(nextMode: AlphabetTestMode) {
     if (!selectedLesson) return;
     clearAdvanceTimer();
+    stopTestAudio();
     const pairs = selectedLesson.examples.flatMap((text, index) => {
       const audioUrl = selectedLesson.exampleAudioUrls?.[index];
       return audioUrl ? [{ text, audioUrl }] : [];
@@ -1219,16 +1291,14 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
       // text-to-audio: eshitish va tanlash, tekshirish EMAS
       setChoice(index);
       const audioUrl = currentQuestion.options[index]?.audioUrl;
-      if (audioUrl) {
-        const audio = new Audio(audioUrl);
-        void audio.play().catch(() => {});
-      }
+      if (audioUrl) playOptionAudio(audioUrl, index);
     }
   }
 
   function handleNext() {
     if (!currentQuestion) return;
     if (mode === "audio-to-text") return; // audio-to-text avtomatik o'tadi
+    stopTestAudio();
     if (!revealed) {
       // 1-bosim: natijani ko'rsatish
       setRevealed(true);
@@ -1328,14 +1398,14 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
                 mode === "audio-to-text" ? (
                   <TextCard key={`${option.audioUrl}-${index}`} text={option.text} label={`Matn ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={revealed} state={revealed ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
                 ) : (
-                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={revealed} state={revealed ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
+                  <AudioCard key={`${option.audioUrl}-${index}`} audioUrl={option.audioUrl} label={`Audio ${index + 1}`} onSelect={() => selectAnswer(index)} disabled={revealed} playing={playingId === index} state={revealed ? index === currentQuestion.correctIndex ? "correct" : choice === index ? "incorrect" : undefined : choice === index ? "chosen" : undefined} />
                 )
               ))}
             </div>
           </div>
           {mode === "text-to-audio" && (
             <div className="alphabet-test-confirm">
-              <Button onClick={handleNext}>Keyingi <ArrowRight /></Button>
+              <Button type="button" onClick={handleNext}>Keyingi <ArrowRight /></Button>
             </div>
           )}
         </section>
@@ -1382,9 +1452,9 @@ function TextCard({ text, label, state, onSelect, disabled = false }: { text: st
   );
 }
 
-function AudioCard({ audioUrl, label, state, onSelect, disabled = false }: { audioUrl: string; label: string; state?: CardState; onSelect?: () => void; disabled?: boolean }) {
+function AudioCard({ audioUrl, label, state, onSelect, disabled = false, playing = false }: { audioUrl: string; label: string; state?: CardState; onSelect?: () => void; disabled?: boolean; playing?: boolean }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [localPlaying, setLocalPlaying] = useState(false);
   useEffect(() => () => {
     audioRef.current?.pause();
     releaseAudio(audioRef.current);
@@ -1394,23 +1464,26 @@ function AudioCard({ audioUrl, label, state, onSelect, disabled = false }: { aud
     if (!audio) return;
     if (!audio.paused) {
       audio.pause();
-      setPlaying(false);
+      setLocalPlaying(false);
       return;
     }
     try {
+      audio.src = await resolvePlayableAudioUrl(audioUrl);
       await playExclusive(audio);
-      setPlaying(true);
-    } catch {
-      setPlaying(false);
+      setLocalPlaying(true);
+    } catch (error) {
+      if (!isAbortError(error)) setLocalPlaying(false);
     }
   }
+  const isPlaying = onSelect ? playing : localPlaying;
   return (
     <div role="button" tabIndex={disabled ? -1 : 0} aria-label={`${label}: audioni ijro etish`} aria-pressed={state === "chosen"} aria-disabled={disabled || undefined}
-      onClick={() => { if (disabled) return; onSelect?.(); void togglePlayback(); }}
-      onKeyDown={(event) => { if (!disabled && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onSelect?.(); void togglePlayback(); } }}
+      onClick={() => { if (disabled) return; if (onSelect) { onSelect(); return; } void togglePlayback(); }}
+      onKeyDown={(event) => { if (!disabled && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); if (onSelect) { onSelect(); return; } void togglePlayback(); } }}
       className={`test-content-card test-audio-card ${state ? `is-${state}` : ""}`}>
-      <audio hidden ref={audioRef} preload="none" src={audioUrl} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} />
+      {onSelect ? null : <audio hidden ref={audioRef} preload="none" onEnded={() => setLocalPlaying(false)} onPause={() => setLocalPlaying(false)} />}
       <Play size={46} className="test-audio-icon" aria-hidden="true" />
+      {isPlaying ? <span className="sr-only">Audio ijro etilmoqda</span> : null}
     </div>
   );
 }
@@ -1638,7 +1711,12 @@ function LessonAudioButton({ audioUrls, title }: { audioUrls: string[]; title: s
     if (!audio || !shouldContinuePlaylistRef.current) return;
 
     shouldContinuePlaylistRef.current = false;
-    void audio.play().catch(() => setIsPlaying(false));
+    void resolvePlayableAudioUrl(audioUrl)
+      .then((playableUrl) => {
+        audio.src = playableUrl;
+        return playExclusive(audio);
+      })
+      .catch(() => setIsPlaying(false));
   }, [audioUrl, trackIndex]);
 
   const togglePlayback = async () => {
@@ -1652,6 +1730,7 @@ function LessonAudioButton({ audioUrls, title }: { audioUrls: string[]; title: s
 
     setIsStarting(true);
     try {
+      audio.src = await resolvePlayableAudioUrl(audioUrl);
       await playExclusive(audio);
     } catch {
       setIsPlaying(false);
@@ -1676,9 +1755,8 @@ function LessonAudioButton({ audioUrls, title }: { audioUrls: string[]; title: s
     <>
       <audio
         ref={audioRef}
-        src={audioUrl}
         hidden
-        preload="metadata"
+        preload="none"
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={playNextTrack}

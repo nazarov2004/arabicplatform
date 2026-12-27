@@ -77,7 +77,14 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const nonce = createCspNonce();
-    const isHttps = new URL(request.url).protocol === "https:";
+    const requestUrl = new URL(request.url);
+    const isHttps = requestUrl.protocol === "https:";
+    if (requestUrl.pathname === "/audio" || requestUrl.pathname.startsWith("/audio/")) {
+      return withSecurityHeaders(new Response("Not Found", {
+        status: 404,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      }), nonce, isHttps);
+    }
     try {
       const handler = await getServerEntry();
       const response = await withCspNonce(nonce, () => handler.fetch(request, env, ctx));

@@ -36,11 +36,15 @@
       ]
     },
     {
-      "source": "/audio/(.*)",
+      "source": "/api/audio/(.*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
         }
       ]
     },

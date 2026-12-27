@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PronunciationPracticePair } from "@/lib/learning-content";
 import { playExclusive, releaseAudio } from "@/lib/audio-playback";
+import { resolvePlayableAudioUrl } from "@/lib/protected-audio";
 
 type PronunciationPracticeProps = {
   pairs: PronunciationPracticePair[];
@@ -23,13 +24,18 @@ export function PronunciationPractice({ pairs, selectedWord, onSelectWord }: Pro
     if (!word.audioUrl) return;
 
     audioRef.current?.pause();
-    const audio = new Audio(word.audioUrl);
+    const audio = new Audio();
     audioRef.current = audio;
     setPlayingAudio(word.text);
     audio.addEventListener("ended", () => setPlayingAudio(null), { once: true });
     audio.addEventListener("pause", () => setPlayingAudio(null), { once: true });
     audio.addEventListener("error", () => setPlayingAudio(null), { once: true });
-    void playExclusive(audio).catch(() => setPlayingAudio(null));
+    void resolvePlayableAudioUrl(word.audioUrl)
+      .then((playableUrl) => {
+        audio.src = playableUrl;
+        return playExclusive(audio);
+      })
+      .catch(() => setPlayingAudio(null));
   };
 
   return (

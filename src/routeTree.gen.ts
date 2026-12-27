@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LessonsRouteImport } from './routes/lessons'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SourceRouteImport } from './routes/source'
 import { Route as TestsRouteImport } from './routes/tests'
 import { Route as LessonsIndexRouteImport } from './routes/lessons.index'
@@ -32,6 +33,11 @@ const LessonsRoute = LessonsRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SourceRoute = SourceRouteImport.update({
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/lessons': typeof LessonsRouteWithChildren
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/source': typeof SourceRoute
   '/tests': typeof TestsRoute
   '/lessons/$lessonId': typeof LessonsLessonIdRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/source': typeof SourceRoute
   '/tests': typeof TestsRoute
   '/lessons/$lessonId': typeof LessonsLessonIdRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/lessons': typeof LessonsRouteWithChildren
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/source': typeof SourceRoute
   '/tests': typeof TestsRoute
   '/lessons/$lessonId': typeof LessonsLessonIdRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lessons'
     | '/settings'
+    | '/sitemap.xml'
     | '/source'
     | '/tests'
     | '/lessons/$lessonId'
@@ -114,6 +124,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/settings'
+    | '/sitemap.xml'
     | '/source'
     | '/tests'
     | '/lessons/$lessonId'
@@ -125,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lessons'
     | '/settings'
+    | '/sitemap.xml'
     | '/source'
     | '/tests'
     | '/lessons/$lessonId'
@@ -137,6 +149,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LessonsRoute: typeof LessonsRouteWithChildren
   SettingsRoute: typeof SettingsRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SourceRoute: typeof SourceRoute
   TestsRoute: typeof TestsRoute
   ApiAudioGrantRoute: typeof ApiAudioGrantRoute
@@ -164,6 +177,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/source': {
@@ -228,6 +248,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LessonsRoute: LessonsRouteWithChildren,
   SettingsRoute: SettingsRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SourceRoute: SourceRoute,
   TestsRoute: TestsRoute,
   ApiAudioGrantRoute: ApiAudioGrantRoute,

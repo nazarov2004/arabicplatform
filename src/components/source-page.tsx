@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { toast } from "sonner";
 import { DocumentDownload } from "iconsax-react";
 import { BOOK_SOURCE } from "@/lib/book-source";
@@ -5,7 +6,8 @@ import { BOOK_SOURCE } from "@/lib/book-source";
 export function SourcePage() {
   const book = BOOK_SOURCE;
 
-  const handleDownload = async () => {
+  const handleDownload = async (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
     try {
       const response = await fetch(book.pdfUrl, { method: "HEAD" });
       if (!response.ok) throw new Error(String(response.status));
@@ -27,7 +29,7 @@ export function SourcePage() {
     <main className="page source-page">
       <div className="page-heading">
         <div>
-          <h1>Asl manba</h1>
+          <h1>Muallimi Soniy kitobi</h1>
         </div>
       </div>
 
@@ -48,10 +50,10 @@ export function SourcePage() {
           <p className="source-author">{book.author}</p>
           <p className="source-description">{book.description}</p>
           <div className="source-actions">
-            <button type="button" className="source-btn source-btn-ghost" onClick={handleDownload}>
+            <a href={book.pdfUrl} download={book.downloadName} className="source-btn source-btn-ghost" onClick={handleDownload}>
               <DocumentDownload size={18} />
-              Yuklash
-            </button>
+              PDF yuklash
+            </a>
           </div>
         </div>
       </section>

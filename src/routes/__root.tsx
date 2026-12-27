@@ -89,6 +89,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "معلم ثاني — Muallimi Soniy" },
       { property: "og:description", content: "Arab yozuvini qadamma-qadam o‘rganing." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Muallimi Soniy" },
+      { property: "og:locale", content: "uz_UZ" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [

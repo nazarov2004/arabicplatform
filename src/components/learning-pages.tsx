@@ -145,7 +145,7 @@ export function HomePage() {
             <div className="hero-scrim" aria-hidden="true" />
             <div className="hero-content">
               <div className="eyebrow">MUALLIMI SONIY BILAN O‘RGANING</div>
-              <h1 className="hero-title">
+              <p className="hero-title">
                 Assalomu alaykum
                 {state.profileName ? (
                   <>
@@ -158,8 +158,8 @@ export function HomePage() {
                 ) : (
                   <span className="wave-hand" aria-hidden="true"> 👋</span>
                 )}
-              </h1>
-              <p className="hero-sub">Arab yozuvini qadamma-qadam o‘rganing.</p>
+              </p>
+              <h1 className="hero-sub">Muallimi Soniy bilan arab alifbosini qadamma-qadam o‘rganing.</h1>
               <Button asChild size="lg" className="hero-cta-btn">
                 <Link to="/lessons/$lessonId" params={{ lessonId: current.id }}>
                   {state.completed.length ? "Davom etish" : "Boshlash"} <ArrowRight />
@@ -260,7 +260,44 @@ export function HomePage() {
           </section>
         </aside>
       </div>
+      <AboutSection />
     </main>
+  );
+}
+function AboutSection() {
+  return (
+    <section className="home-about" aria-labelledby="home-about-title">
+      <h2 id="home-about-title">Muallimi Soniy haqida</h2>
+      <p>
+        «Muallimi Soniy» (<span lang="ar" dir="rtl">معلم ثاني</span>, Муаллими соний) — Ahmad Hodiy Maqsudiyning arab
+        alifbosidan boshlab, qoidalar, misollar va mashqlar orqali o‘qishni o‘rgatuvchi kitobi. Bu saytda kitob asosida{" "}
+        {lessons.length} ta bepul onlayn dars tayyorlangan: izohlar, arabcha misollar, audio talaffuz va testlar.
+      </p>
+      <div className="home-about-grid">
+        <div>
+          <h3>Arab alifbosida nechta harf bor?</h3>
+          <p>
+            Arab alifbosida 28 ta harf bor. Ular o‘ngdan chapga yoziladi, har bir harf alohida, so‘z boshida, o‘rtasida va
+            oxirida keladigan shakllarga ega.{" "}
+            <Link to="/lessons/$lessonId" params={{ lessonId: "alphabet" }}>Arab alifbosi darsi</Link>
+          </p>
+        </div>
+        <div>
+          <h3>Darslarda nimalar o‘rgatiladi?</h3>
+          <p>
+            Avval harflar va harakatlar (fatha, kasra, domma), keyin madd, tashdid, tanvin, vaqf va idg‘om, oxirida imon
+            kalimalari. <Link to="/lessons">Barcha arab tili darslari</Link>
+          </p>
+        </div>
+        <div>
+          <h3>Muallimi Soniy kitobini PDF yuklab olsa bo‘ladimi?</h3>
+          <p>
+            Ha, kitobning asl nusxasini PDF shaklida bepul yuklab olish mumkin.{" "}
+            <Link to="/source">Muallimi Soniy PDF</Link>
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 function SectionHeading({ title, link }: { title: string; link?: string }) {
@@ -280,17 +317,14 @@ export function LessonsPage() {
   const state = useLearning();
   const [search, setSearch] = useState("");
   const [chapter, setChapter] = useState<number>(chapters[0]!.id);
-  const filtered = lessons.filter(
-    (l) =>
-      l.chapter === chapter &&
-      l.title.toLowerCase().includes(search.toLowerCase()),
-  );
+  const matching = lessons.filter((l) => l.title.toLowerCase().includes(search.toLowerCase()));
+  const filtered = matching.filter((l) => l.chapter === chapter);
   return (
     <main className="page">
       <div className="page-heading">
         <div>
           <div className="eyebrow">O‘QUV KUTUBXONASI</div>
-          <h1>Darslar</h1>
+          <h1>Arab tili darslari</h1>
           <p>Harfdan ravon o‘qishgacha — qadamma-qadam.</p>
         </div>
         <div className="count-label">
@@ -319,12 +353,12 @@ export function LessonsPage() {
           />
         </label>
       </div>
+      {/* Inactive tabs stay in the HTML (hidden) so every lesson link is crawlable. */}
       {chapters
-        .filter((c) => c.id === chapter)
         .map((c) => {
-          const list = filtered.filter((l) => l.chapter === c.id);
+          const list = matching.filter((l) => l.chapter === c.id);
           return list.length ? (
-            <section className="catalog-section" key={c.id}>
+            <section className="catalog-section" key={c.id} hidden={c.id !== chapter}>
               <div className="section-heading">
                 <h2>
                   <span className={`chapter-icon ${c.tone}`}>

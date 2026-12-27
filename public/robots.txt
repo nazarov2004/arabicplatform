@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /audio/
+Disallow: /clips/
 Disallow: /api/
 
 Sitemap: https://muallimisoniy.vercel.app/sitemap.xml

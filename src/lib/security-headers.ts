@@ -20,7 +20,7 @@ export function buildContentSecurityPolicy(nonce: string, isHtml = true): string
     "style-src-attr 'unsafe-inline'",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self'",
-    "media-src 'self'",
+    "media-src 'self' blob:",
     "connect-src 'self'",
     "frame-src 'self' https://www.youtube.com",
     "frame-ancestors 'none'",

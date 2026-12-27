@@ -1,9 +1,9 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-import { clipIdForAudioPathSync } from "./src/lib/audio-clip-id.server";
+import { clipIdForAudioPathSync, resolveAudioClipFile } from "./src/lib/audio-clip-id.server";
 
 const AUDIO_PATH_PATTERN = /(["'])(\/audio\/[^"']+?\.mp3)\1/g;
 const LOCAL_EDITOR_FILE = path.resolve("local/lesson-editor.ts");
@@ -25,6 +25,15 @@ function rewriteAudioPaths() {
         if (pathname === "/audio" || pathname.startsWith("/audio/")) {
           res.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
           res.end("Not Found");
+          return;
+        }
+        // The build publishes these files as static assets; dev serves them from media/audio.
+        const clipId = /^\/clips\/(a_[a-f0-9]{20})\.mp3$/.exec(pathname)?.[1];
+        const clipFile = clipId ? resolveAudioClipFile(clipId) : null;
+        if (clipFile) {
+          const body = readFileSync(clipFile);
+          res.writeHead(200, { "content-type": "audio/mpeg", "content-length": body.length });
+          res.end(body);
           return;
         }
         next();

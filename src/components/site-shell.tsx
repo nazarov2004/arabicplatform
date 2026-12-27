@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bookmark, Home2, Book, Task, Setting2 } from "iconsax-react";
+import { Bookmark, Home2, Book, InfoCircle, Task, Setting2 } from "iconsax-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useLearning } from "@/components/learning-provider";
 function getProfileAvatarSrc(gender: "female" | "male") {
@@ -28,6 +28,7 @@ export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => vo
               { to: "/lessons", name: "Darslar", icon: Book },
               { to: "/tests", name: "Testlar", icon: Task },
               { to: "/source", name: "Asl manba", icon: Bookmark },
+              { to: "/about", name: "Kitob haqida", icon: InfoCircle },
             ] as const
           ).map((item) => (
             <Link
@@ -109,10 +110,11 @@ export function ProfileSetupGate() {
 export function MobileBottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const items = [
-    { to: "/", name: "Bosh sahifa", icon: Home2 },
+    { to: "/", name: "Asosiy", icon: Home2 },
     { to: "/lessons", name: "Darslar", icon: Book },
     { to: "/tests", name: "Testlar", icon: Task },
     { to: "/source", name: "Asl manba", icon: Bookmark },
+    { to: "/about", name: "Haqida", icon: InfoCircle },
     { to: "/settings", name: "Sozlamalar", icon: Setting2 },
   ] as const;
 

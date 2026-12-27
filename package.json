@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev --host 127.0.0.1 --port 3000",
-    "build": "vite build && node scripts/copy-protected-audio.mjs",
+    "build": "vite build && node scripts/copy-audio-clips.mjs",
     "preview": "nitro preview",
     "lint": "tsc --noEmit",
     "test": "vitest run",

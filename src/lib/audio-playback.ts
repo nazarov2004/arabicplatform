@@ -1,3 +1,5 @@
+import { playableAudioUrl } from "./lesson-audio";
+
 let activeAudio: HTMLMediaElement | null = null;
 let sharedAudio: HTMLAudioElement | null = null;
 let playGeneration = 0;
@@ -52,10 +54,9 @@ export async function playExclusive(audio: HTMLMediaElement): Promise<void> {
 }
 
 export async function playExclusiveUrl(url: string): Promise<HTMLAudioElement> {
-  const { resolvePlayableAudioUrl } = await import("./protected-audio");
   const audio = getSharedAudio();
   haltMedia(audio);
-  audio.src = await resolvePlayableAudioUrl(url);
+  audio.src = playableAudioUrl(url);
   await playExclusive(audio);
   return audio;
 }

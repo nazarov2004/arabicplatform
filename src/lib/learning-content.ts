@@ -2036,6 +2036,12 @@ const allLessons: Lesson[] = [
 // 3-bo‘lim kontenti manba fayllarda saqlanadi, ammo ilovaning hech bir UI qismida
 // nashr etilmaydi.
 export const lessons = allLessons.filter((lesson) => lesson.chapter !== 3);
+
+/** A lesson opens only after every lesson before it is completed. */
+export function isLessonUnlocked(lessonId: string, completed: string[]) {
+  const index = lessons.findIndex((lesson) => lesson.id === lessonId);
+  return index >= 0 && lessons.slice(0, index).every((lesson) => completed.includes(lesson.id));
+}
 export const chapters = [
   {
     id: 1,

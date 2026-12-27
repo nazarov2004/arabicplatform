@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import DayNightToggle from "@/components/day-night-toggle";
 import {
   ArrowRight,
@@ -35,8 +36,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLearning } from "@/components/learning-provider";
 import { PronunciationPractice } from "@/components/pronunciation-practice";
 import { getSharedAudio, isAbortError, playExclusive, releaseAudio, stopActiveAudio } from "@/lib/audio-playback";
-import { resolvePlayableAudioUrl } from "@/lib/protected-audio";
-import { chapters, lessons, questions, scoreAnswers, clampZoom } from "@/lib/learning-content";
+import { lessonAudioSources, playableAudioUrl, preloadAudio } from "@/lib/lesson-audio";
+import { chapters, isLessonUnlocked, lessons, questions, scoreAnswers, clampZoom } from "@/lib/learning-content";
 import type { Dua } from "@/lib/learning-content";
 import { clampUiScale, uiScaleToPercent, MAX_UI_SCALE, MIN_UI_SCALE } from "@/lib/learning-storage";
 import arabicLearningImage from "@/assets/images/chapter-arabic-learning.webp";
@@ -122,11 +123,47 @@ const ALPHABET_VISUALS: Record<string, AlphabetVisual> = {
 
 // Lokal ishlab chiqishda darslar ochiq; productionda ketma-ket qulf ishlaydi.
 const SEQUENTIAL_LESSON_ACCESS_ENABLED = !import.meta.env.DEV;
+
+type ChapterAccess = {
+  chapter: (typeof chapters)[number];
+  total: number;
+  completed: number;
+  /** The lesson the user should continue with inside this chapter. */
+  target: string;
+  locked: boolean;
+};
+
+function getChapterAccess(completed: string[]): ChapterAccess[] {
+  return chapters.map((chapter) => {
+    const chapterLessons = lessons.filter((lesson) => lesson.chapter === chapter.id);
+    const target = chapterLessons.find((lesson) => !completed.includes(lesson.id)) ?? chapterLessons[0]!;
+    return {
+      chapter,
+      total: chapterLessons.length,
+      completed: chapterLessons.filter((lesson) => completed.includes(lesson.id)).length,
+      target: target.id,
+      locked: !completed.includes(target.id) && !isLessonUnlocked(target.id, completed),
+    };
+  });
+}
+
 export function HomePage() {
   const state = useLearning();
   const fallbackLesson = lessons[0]!;
   const fallbackChapter = chapters[0]!;
-  const activeRecentId = state.recent.find((id) => !state.completed.includes(id));
+  const chapterAccess = getChapterAccess(state.completed);
+  const openChapter = (event: MouseEvent, access: ChapterAccess) => {
+    if (!access.locked) return;
+    event.preventDefault();
+    const firstMissing = lessons.find((lesson) => !state.completed.includes(lesson.id));
+    toast.info("Bu bo‘lim hali qulflangan", {
+      id: "chapter-locked",
+      description: `Avval oldingi darslarni tugating. Navbatdagi dars: ${firstMissing?.title ?? ""}`,
+    });
+  };
+  const activeRecentId = state.recent.find(
+    (id) => !state.completed.includes(id) && isLessonUnlocked(id, state.completed),
+  );
   const current =
     (activeRecentId ? lessons.find((lesson) => lesson.id === activeRecentId) : null) ??
     lessons.find((lesson) => !state.completed.includes(lesson.id)) ??
@@ -182,19 +219,19 @@ export function HomePage() {
           <section className="home-section skills-section">
             <SectionHeading title="Bilimlaringizni rivojlantiring" />
             <div className="course-grid">
-              {chapters.map((chapter, index) => {
-                const chapterLessons = lessons.filter((lesson) => lesson.chapter === chapter.id);
+              {chapterAccess.map((access, index) => {
+                const { chapter } = access;
                 const skillTone = skillTones[index % skillTones.length]!;
                 const SkillIcon = skillIcons[index % skillIcons.length]!;
                 return (
-                  <Link to="/lessons/$lessonId" params={{ lessonId: chapterLessons[0]!.id }} key={chapter.id} className={`course-card skill-card ${skillTone}`}>
+                  <Link to="/lessons/$lessonId" params={{ lessonId: access.target }} key={chapter.id} className={`course-card skill-card ${skillTone}${access.locked ? " is-locked" : ""}`} aria-disabled={access.locked} onClick={(event) => openChapter(event, access)}>
                     <span className={`skill-badge ${skillTone}`}><SkillIcon size={18} /></span>
                     <div className="skill-meta">
                       <h3>{chapter.title}</h3>
                       <p>{chapter.subtitle}</p>
-                      <span className="skill-count">{chapterLessons.length} ta dars</span>
+                      <span className="skill-count">{access.total} ta dars</span>
                     </div>
-                    <ArrowRight size={16} className="skill-arrow" />
+                    {access.locked ? <Lock size={16} className="skill-arrow" aria-label="Qulflangan" /> : <ArrowRight size={16} className="skill-arrow" />}
                   </Link>
                 );
               })}
@@ -237,14 +274,13 @@ export function HomePage() {
           <section className="journey-panel home-panel roadmap-panel">
             <div className="aside-heading"><h3>Sizning o‘quv yo‘nalishingiz</h3><Book size={17} /></div>
             <div className="journey-list">
-              {chapters.map((chapter, index) => {
-                const chapterLessons = lessons.filter((lesson) => lesson.chapter === chapter.id);
-                const completed = chapterLessons.filter((lesson) => state.completed.includes(lesson.id)).length;
+              {chapterAccess.map((access, index) => {
+                const { chapter, completed } = access;
                 return (
-                  <Link to="/lessons/$lessonId" params={{ lessonId: chapterLessons[0]!.id }} key={chapter.id}>
+                  <Link to="/lessons/$lessonId" params={{ lessonId: access.target }} key={chapter.id} aria-disabled={access.locked} onClick={(event) => openChapter(event, access)}>
                     <span className={"journey-node " + (completed ? "current" : "")}>{completed ? <TickCircle size={15} /> : index + 1}</span>
-                    <span><strong>{chapter.title}</strong><small>{completed} / {chapterLessons.length} dars</small></span>
-                    <ArrowRight2 size={15} />
+                    <span><strong>{chapter.title}</strong><small>{completed} / {access.total} dars</small></span>
+                    {access.locked ? <Lock size={15} aria-label="Qulflangan" /> : <ArrowRight2 size={15} />}
                   </Link>
                 );
               })}
@@ -260,44 +296,7 @@ export function HomePage() {
           </section>
         </aside>
       </div>
-      <AboutSection />
     </main>
-  );
-}
-function AboutSection() {
-  return (
-    <section className="home-about" aria-labelledby="home-about-title">
-      <h2 id="home-about-title">Muallimi Soniy haqida</h2>
-      <p>
-        «Muallimi Soniy» (<span lang="ar" dir="rtl">معلم ثاني</span>, Муаллими соний) — Ahmad Hodiy Maqsudiyning arab
-        alifbosidan boshlab, qoidalar, misollar va mashqlar orqali o‘qishni o‘rgatuvchi kitobi. Bu saytda kitob asosida{" "}
-        {lessons.length} ta bepul onlayn dars tayyorlangan: izohlar, arabcha misollar, audio talaffuz va testlar.
-      </p>
-      <div className="home-about-grid">
-        <div>
-          <h3>Arab alifbosida nechta harf bor?</h3>
-          <p>
-            Arab alifbosida 28 ta harf bor. Ular o‘ngdan chapga yoziladi, har bir harf alohida, so‘z boshida, o‘rtasida va
-            oxirida keladigan shakllarga ega.{" "}
-            <Link to="/lessons/$lessonId" params={{ lessonId: "alphabet" }}>Arab alifbosi darsi</Link>
-          </p>
-        </div>
-        <div>
-          <h3>Darslarda nimalar o‘rgatiladi?</h3>
-          <p>
-            Avval harflar va harakatlar (fatha, kasra, domma), keyin madd, tashdid, tanvin, vaqf va idg‘om, oxirida imon
-            kalimalari. <Link to="/lessons">Barcha arab tili darslari</Link>
-          </p>
-        </div>
-        <div>
-          <h3>Muallimi Soniy kitobini PDF yuklab olsa bo‘ladimi?</h3>
-          <p>
-            Ha, kitobning asl nusxasini PDF shaklida bepul yuklab olish mumkin.{" "}
-            <Link to="/source">Muallimi Soniy PDF</Link>
-          </p>
-        </div>
-      </div>
-    </section>
   );
 }
 function SectionHeading({ title, link }: { title: string; link?: string }) {
@@ -773,10 +772,16 @@ export function LessonPage({ id }: { id: string }) {
   const exampleAudioRef = useRef<HTMLAudioElement | null>(null);
   const [playingExampleIndex, setPlayingExampleIndex] = useState<number | null>(null);
   useEffect(() => {
-    if (lesson) state.openLesson(lesson.id);
+    if (!lesson) return;
+    state.openLesson(lesson.id);
+    return preloadAudio(lessonAudioSources(lesson));
   }, [id]);
   useEffect(() => {
     return () => {
+      if (exampleAudioRef.current) {
+        exampleAudioRef.current.onended = null;
+        exampleAudioRef.current.onpause = null;
+      }
       exampleAudioRef.current?.pause();
       releaseAudio(exampleAudioRef.current);
       exampleAudioRef.current = null;
@@ -810,15 +815,16 @@ export function LessonPage({ id }: { id: string }) {
     const audio = getSharedAudio();
     exampleAudioRef.current = audio;
     setPlayingExampleIndex(exampleIndex);
-    audio.addEventListener("ended", () => setPlayingExampleIndex(null), { once: true });
-    audio.addEventListener("pause", () => setPlayingExampleIndex(null), { once: true });
-    audio.addEventListener("error", () => setPlayingExampleIndex(null), { once: true });
-    void resolvePlayableAudioUrl(audioUrl)
-      .then((playableUrl) => {
-        audio.src = playableUrl;
-        return playExclusive(audio);
-      })
-      .catch(() => setPlayingExampleIndex(null));
+    // The pause event of the previous clip arrives after the next one has started.
+    const clearWhenStopped = () => {
+      if (audio.paused || audio.ended) setPlayingExampleIndex(null);
+    };
+    audio.onended = clearWhenStopped;
+    audio.onpause = clearWhenStopped;
+    audio.src = playableAudioUrl(audioUrl);
+    void playExclusive(audio).catch((error: unknown) => {
+      if (!isAbortError(error)) setPlayingExampleIndex(null);
+    });
   };
   const lessonVideos = (lesson.videos ?? []).map((v, i) => {
     const rawUrl = typeof v === "string" ? v : v.url;
@@ -1192,37 +1198,23 @@ export function TestsPage({ lessonId }: { lessonId: string | undefined }) {
   }
 
   function playOptionAudio(url: string, optionId: number) {
-    const previous = currentAudioRef.current;
-    if (previous) {
-      previous.onended = null;
-      previous.pause();
-      try {
-        previous.currentTime = 0;
-      } catch {
-        // Ignore a reset that happens before the previous clip has loaded.
-      }
-      previous.src = "";
-      previous.removeAttribute("src");
-      previous.load();
-    }
-
     const audio = getSharedAudio();
     currentAudioRef.current = audio;
     setPlayingId(optionId);
     audio.onended = () => {
       setPlayingId((current) => (current === optionId ? null : current));
     };
-    void resolvePlayableAudioUrl(url)
-      .then((playableUrl) => {
-        if (currentAudioRef.current !== audio) return;
-        audio.src = playableUrl;
-        return playExclusive(audio);
-      })
-      .catch((error: unknown) => {
-        if (isAbortError(error)) return;
-        setPlayingId((current) => (current === optionId ? null : current));
-      });
+    audio.src = playableAudioUrl(url);
+    void playExclusive(audio).catch((error: unknown) => {
+      if (isAbortError(error)) return;
+      setPlayingId((current) => (current === optionId ? null : current));
+    });
   }
+
+  useEffect(() => {
+    if (selectedLesson) return preloadAudio(selectedLesson.exampleAudioUrls ?? []);
+    return undefined;
+  }, [selectedLesson?.id]);
 
   useEffect(() => () => {
     clearAdvanceTimer();
@@ -1502,7 +1494,7 @@ function AudioCard({ audioUrl, label, state, onSelect, disabled = false, playing
       return;
     }
     try {
-      audio.src = await resolvePlayableAudioUrl(audioUrl);
+      audio.src = playableAudioUrl(audioUrl);
       await playExclusive(audio);
       setLocalPlaying(true);
     } catch (error) {
@@ -1745,12 +1737,8 @@ function LessonAudioButton({ audioUrls, title }: { audioUrls: string[]; title: s
     if (!audio || !shouldContinuePlaylistRef.current) return;
 
     shouldContinuePlaylistRef.current = false;
-    void resolvePlayableAudioUrl(audioUrl)
-      .then((playableUrl) => {
-        audio.src = playableUrl;
-        return playExclusive(audio);
-      })
-      .catch(() => setIsPlaying(false));
+    audio.src = playableAudioUrl(audioUrl);
+    void playExclusive(audio).catch(() => setIsPlaying(false));
   }, [audioUrl, trackIndex]);
 
   const togglePlayback = async () => {
@@ -1764,7 +1752,7 @@ function LessonAudioButton({ audioUrls, title }: { audioUrls: string[]; title: s
 
     setIsStarting(true);
     try {
-      audio.src = await resolvePlayableAudioUrl(audioUrl);
+      audio.src = playableAudioUrl(audioUrl);
       await playExclusive(audio);
     } catch {
       setIsPlaying(false);

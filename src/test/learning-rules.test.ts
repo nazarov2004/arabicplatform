@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, lessons, questions, scoreAnswers } from "@/lib/learning-content";
+import { clampZoom, isLessonUnlocked, lessons, questions, scoreAnswers } from "@/lib/learning-content";
 describe("Textbook learning rules", () => {
   it("never publishes uncertain Arabic examples", () => {
     expect(lessons.filter((l) => l.status === "review").every((l) => l.examples.length === 0)).toBe(
@@ -21,6 +21,14 @@ describe("Textbook learning rules", () => {
     expect(scoreAnswers([1, 2, 2, 2, 0])).toBe(5);
     expect(scoreAnswers([0, 0, 0, 0, 1])).toBe(0);
     expect(questions[0]?.options[1]).toBe("ا");
+  });
+  it("opens a lesson only after all previous lessons are completed", () => {
+    const ids = lessons.map((l) => l.id);
+    const duas = lessons.find((l) => l.chapter === 4)!.id;
+    expect(isLessonUnlocked(ids[0]!, [])).toBe(true);
+    expect(isLessonUnlocked(ids[9]!, ids.slice(0, 9))).toBe(true);
+    expect(isLessonUnlocked(duas, ids.slice(0, 9))).toBe(false);
+    expect(isLessonUnlocked(duas, ids.slice(0, ids.indexOf(duas)))).toBe(true);
   });
   it("bounds uniform example zoom", () => {
     expect(clampZoom(-1)).toBe(0);

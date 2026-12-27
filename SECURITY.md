@@ -4,7 +4,7 @@
 
 Muallimi Soniy is a public learning application. It currently has no user accounts, database, privileged role, or server-side storage of learner progress. Lesson content is public and progress, quiz scores, UI preferences, and correction drafts are stored in the browser. These browser values are not authoritative security decisions.
 
-The lesson-example editor is a local-only file under `local/` and is not committed to GitHub. It is not a production API. Lesson audio is stored in `media/audio`, not in the public static folder. The browser receives opaque clip IDs and must request a short-lived signed stream URL. Direct `/audio/*` requests are rejected. Do not add private or paid content behind client-side lesson locks; such access must be authorized by a trusted server layer.
+The lesson-example editor is a local-only file under `local/` and is not committed to GitHub. It is not a production API. Lesson audio is stored in `media/audio`, not in the public static folder. The build publishes it as public static files under `/clips/<clip id>.mp3` so that playback starts immediately; clip IDs hide the original file names but do not restrict access. Direct `/audio/*` requests are rejected. Do not add private or paid content behind client-side lesson locks; such access must be authorized by a trusted server layer.
 
 ## Content Security Policy
 

@@ -596,16 +596,16 @@ const allLessons: Lesson[] = [
   ],
   pronunciationPractice: [
     {
-      first: { text: "كَمَرْ" },
-      second: { text: "قَمَرْ" },
+      first: { text: "كَمَرْ", audioUrl: "/audio/edit/17_qo/q21_kamar.mp3" },
+      second: { text: "قَمَرْ", audioUrl: "/audio/edit/17_qo/q22_qamar.mp3" },
     },
     {
-      first: { text: "فَلَكْ" },
-      second: { text: "فَلَقْ" },
+      first: { text: "فَلَكْ", audioUrl: "/audio/edit/17_qo/q23_falak.mp3" },
+      second: { text: "فَلَقْ", audioUrl: "/audio/edit/17_qo/q24_falaq.mp3" },
     },
     {
-      first: { text: "فَرَكْ" },
-      second: { text: "فَرَقْ" },
+      first: { text: "فَرَكْ", audioUrl: "/audio/edit/17_qo/q25_farku.mp3" },
+      second: { text: "فَرَقْ", audioUrl: "/audio/edit/17_qo/q26_farqu.mp3" },
     },
   ],
   videos: [
@@ -941,16 +941,16 @@ const allLessons: Lesson[] = [
 
   pronunciationPractice: [
     {
-      first: { text: "كَمَرْ" },
-      second: { text: "قَمَرْ" },
+      first: { text: "كَمَرْ", audioUrl: "/audio/edit/17_qo/q21_kamar.mp3" },
+      second: { text: "قَمَرْ", audioUrl: "/audio/edit/17_qo/q22_qamar.mp3" },
     },
     {
-      first: { text: "فَلَكْ" },
-      second: { text: "فَلَقْ" },
+      first: { text: "فَلَكْ", audioUrl: "/audio/edit/17_qo/q23_falak.mp3" },
+      second: { text: "فَلَقْ", audioUrl: "/audio/edit/17_qo/q24_falaq.mp3" },
     },
     {
-      first: { text: "فَرَكْ" },
-      second: { text: "فَرَقْ" },
+      first: { text: "فَرَكْ", audioUrl: "/audio/edit/17_qo/q25_farku.mp3" },
+      second: { text: "فَرَقْ", audioUrl: "/audio/edit/17_qo/q26_farqu.mp3" },
     },
   ],
 
@@ -1166,16 +1166,16 @@ const allLessons: Lesson[] = [
 
   pronunciationPractice: [
     {
-      first: { text: "سَمَرْ" },
-      second: { text: "ثَمَرْ" },
+      first: { text: "سَمَرْ", audioUrl: "/audio/edit/20_tsa/th25_samar.mp3" },
+      second: { text: "ثَمَرْ", audioUrl: "/audio/edit/20_tsa/th26_thamar.mp3" },
     },
     {
-      first: { text: "سَبَتْ" },
-      second: { text: "ثَبَتْ" },
+      first: { text: "سَبَتْ", audioUrl: "/audio/edit/20_tsa/th27_sabt.mp3" },
+      second: { text: "ثَبَتْ", audioUrl: "/audio/edit/20_tsa/th28_thabt.mp3" },
     },
     {
-      first: { text: "سَلْسْ" },
-      second: { text: "ثُلْثْ" },
+      first: { text: "سَلْسْ", audioUrl: "/audio/edit/20_tsa/th29_sals.mp3" },
+      second: { text: "ثُلْثْ", audioUrl: "/audio/edit/20_tsa/th30_thalth.mp3" },
     },
   ],
 
@@ -1233,16 +1233,16 @@ const allLessons: Lesson[] = [
 
   pronunciationPractice: [
     {
-      first: { text: "سَفَرْ" },
-      second: { text: "صَفَرْ" },
+      first: { text: "سَفَرْ", audioUrl: "/audio/edit/21_so/so15_safar_sin.mp3" },
+      second: { text: "صَفَرْ", audioUrl: "/audio/edit/21_so/so16_safar_sod.mp3" },
     },
     {
-      first: { text: "سَيْفْ" },
-      second: { text: "صَيْفْ" },
+      first: { text: "سَيْفْ", audioUrl: "/audio/edit/21_so/so17_sayf_sin.mp3" },
+      second: { text: "صَيْفْ", audioUrl: "/audio/edit/21_so/so18_sayf_sod.mp3" },
     },
     {
-      first: { text: "اِنْتَسَبَ" },
-      second: { text: "اِنْتَصَبَ" },
+      first: { text: "اِنْتَسَبَ", audioUrl: "/audio/edit/21_so/so19_intasaba_sin.mp3" },
+      second: { text: "اِنْتَصَبَ", audioUrl: "/audio/edit/21_so/so20_intasaba_sod.mp3" },
     },
   ],
 

@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Book, Book1, DocumentDownload, Task, TickCircle, VolumeHigh } from "iconsax-react";
+import { ArrowRight, Book, Book1, Task, TickCircle, VolumeHigh } from "iconsax-react";
 
+import { AuthorCard } from "@/components/author-card";
+import { PdfDownloadButton } from "@/components/pdf-download-button";
 import { Button } from "@/components/ui/button";
 import arabicLearningImage from "@/assets/images/chapter-arabic-learning.webp";
 import harakatImage from "@/assets/images/chapter-harakatlar.webp";
 import duasImage from "@/assets/images/chapter-duas.webp";
 import { ABOUT_FAQ } from "@/lib/about-content";
+import { BOOK_SOURCE } from "@/lib/book-source";
 import { chapters, lessons } from "@/lib/learning-content";
 
 const clipCount = lessons.reduce(
@@ -64,9 +67,6 @@ export function AboutPage() {
             <Button asChild size="lg">
               <Link to="/lessons">Darslarni ko‘rish <ArrowRight /></Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/source"><DocumentDownload /> Kitob PDF</Link>
-            </Button>
           </div>
         </div>
         <img src="/images/lingora-bird-mascot-large.webp" alt="" width={180} height={180} decoding="async" />
@@ -81,8 +81,15 @@ export function AboutPage() {
         ))}
       </dl>
 
-      <div className="about-columns">
-        <section className="about-card">
+      <AuthorCard />
+
+      <section className="about-card about-book">
+        <div className="about-book-cover" style={{ background: BOOK_SOURCE.coverColor, borderColor: BOOK_SOURCE.coverAccent }}>
+          <img src="/logo.webp" alt="" width={96} height={64} loading="lazy" decoding="async" />
+          <strong>{BOOK_SOURCE.title}</strong>
+          <span>{BOOK_SOURCE.subtitle}</span>
+        </div>
+        <div className="about-book-copy">
           <h2>Kitob haqida</h2>
           <p>
             Kitob birinchi marta 1890-yillarda Qozonda chop etilgan. U muallifning «Muallimi avval» alifbosining davomi
@@ -93,19 +100,9 @@ export function AboutPage() {
             beriladi. Shu sodda tartibi tufayli kitob tatarlar, o‘zbeklar, qozoqlar, qirg‘izlar va boshqirdlar orasida keng
             tarqalgan. O‘zbekistonda u hozir ham qayta nashr qilinadi.
           </p>
-        </section>
-        <section className="about-card">
-          <h2>Muallif: Ahmad Hodiy Maqsudiy</h2>
-          <p>
-            Ahmad Hodiy Maqsudiy (1868–1941) — tatar ma’rifatparvari, tilshunos va pedagog. Qozon guberniyasining Tashsu
-            qishlog‘ida tug‘ilgan, Qozondagi «Qosimiya» madrasasida o‘qigan va dars bergan.
-          </p>
-          <p>
-            1906-yilda «Yulduz» gazetasiga asos solgan. Alifbo, grammatika va arab tili bo‘yicha darsliklari ko‘p marta
-            qayta nashr etilgan.
-          </p>
-        </section>
-      </div>
+          <PdfDownloadButton />
+        </div>
+      </section>
 
       <section>
         <h2 className="about-title">Nimalarni o‘rganasiz</h2>

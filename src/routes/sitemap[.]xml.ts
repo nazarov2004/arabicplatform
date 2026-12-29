@@ -4,7 +4,7 @@ import { lessons } from "@/lib/learning-content";
 import { absoluteUrl } from "@/lib/site";
 
 function sitemapXml() {
-  const paths = ["/", "/lessons", "/tests", "/source", "/about", ...lessons.map((lesson) => `/lessons/${lesson.id}`)];
+  const paths = ["/", "/lessons", "/tests", "/about", ...lessons.map((lesson) => `/lessons/${lesson.id}`)];
   const urls = paths
     .map(
       (path) => `  <url>

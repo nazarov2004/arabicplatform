@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bookmark, Home2, Book, InfoCircle, Task, Setting2 } from "iconsax-react";
+import { Book, Book1, Element4, Home2, Setting2, Task } from "iconsax-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useLearning } from "@/components/learning-provider";
 function getProfileAvatarSrc(gender: "female" | "male") {
@@ -27,8 +27,7 @@ export function SiteHeader({ open, onClose }: { open: boolean; onClose: () => vo
               { to: "/", name: "Bosh sahifa", icon: Home2 },
               { to: "/lessons", name: "Darslar", icon: Book },
               { to: "/tests", name: "Testlar", icon: Task },
-              { to: "/source", name: "Asl manba", icon: Bookmark },
-              { to: "/about", name: "Kitob haqida", icon: InfoCircle },
+              { to: "/about", name: "Kitob haqida", icon: Book1 },
             ] as const
           ).map((item) => (
             <Link
@@ -110,12 +109,11 @@ export function ProfileSetupGate() {
 export function MobileBottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const items = [
-    { to: "/", name: "Asosiy", icon: Home2 },
-    { to: "/lessons", name: "Darslar", icon: Book },
-    { to: "/tests", name: "Testlar", icon: Task },
-    { to: "/source", name: "Asl manba", icon: Bookmark },
-    { to: "/about", name: "Haqida", icon: InfoCircle },
-    { to: "/settings", name: "Sozlamalar", icon: Setting2 },
+    { to: "/", name: "Asosiy", icon: Home2, main: false },
+    { to: "/tests", name: "Testlar", icon: Task, main: false },
+    { to: "/lessons", name: "Darslar", icon: Element4, main: true },
+    { to: "/about", name: "Kitob", icon: Book1, main: false },
+    { to: "/settings", name: "Sozlamalar", icon: Setting2, main: false },
   ] as const;
 
   return (
@@ -126,9 +124,11 @@ export function MobileBottomNav() {
           <Link
             key={item.to}
             to={item.to}
-            className={`mb-tab${isActive ? " active" : ""}`}
+            className={`mb-tab${item.main ? " mb-tab-main" : ""}${isActive ? " active" : ""}`}
           >
-            <item.icon size={20} />
+            <i className="mb-icon" aria-hidden="true">
+              <item.icon size={item.main ? 25 : 22} color="currentColor" variant={item.main || isActive ? "Bold" : "Linear"} />
+            </i>
             <span>{item.name}</span>
           </Link>
         );
